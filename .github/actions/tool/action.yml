@@ -1,0 +1,30 @@
+# The catalog's tool, pinned by its SHA-256, and NSH of the app's version, which builds every extension. Moyo's code is
+# private: `just catalog-tool-publish` in Moyo's repository builds the tool and prints the two values below.
+name: The catalog's tool
+description: Downloads moyo-catalog, checks its hash, and installs NSH.
+inputs:
+  nsh:
+    description: Whether the job builds extensions and needs NSH.
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Download the catalog's tool
+      shell: bash
+      env:
+        TOOL: moyo-catalog-0.18.3-6111f706-x86_64-linux
+        TOOL_SHA256: 6111f7066eaaa12f0b1e5013573063758c77e96298709ae9265105ea053eda3d
+        TAG: tool-6111f706
+      run: |
+        curl -fsSLo "$RUNNER_TEMP/moyo-catalog" "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/$TOOL"
+        echo "$TOOL_SHA256  $RUNNER_TEMP/moyo-catalog" | sha256sum -c -
+        chmod +x "$RUNNER_TEMP/moyo-catalog"
+        echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+    - name: Install NSH
+      if: inputs.nsh == 'true'
+      shell: bash
+      env:
+        NSH_VERSION: v0.9.0
+      run: |
+        curl -fsSL https://nsh.dev/install.sh | sh
+        echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"

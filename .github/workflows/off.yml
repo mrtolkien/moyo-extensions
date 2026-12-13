@@ -1,0 +1,41 @@
+# Signs `off.json`, the versions that the maintainer turned off, once it changes on main. Each device stops a version that
+# it names at its next check, within 6 hours of being open, and offers the version that `back` names.
+name: off
+
+on:
+  push:
+    branches: [main]
+    paths: ["off.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog-release
+  cancel-in-progress: false
+
+jobs:
+  off:
+    runs-on: ubuntu-24.04
+    environment: publish
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/tool
+        with:
+          nsh: "false"
+      - name: Sign the turn-off list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CATALOG_KEY: ${{ secrets.CATALOG_KEY }}
+        run: |
+          gh release view catalog >/dev/null 2>&1 || gh release create catalog --target main --title "The catalog" \
+            --notes "The signed index, the turn-off list and every built extension. moyo.tolki.dev mirrors them; devices fetch them from there."
+          mkdir -p out
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$CATALOG_KEY" > "$key"
+          moyo-catalog off off.json --key "$key" --out out
+          gh release upload catalog out/off.json.sig out/off.json --clobber

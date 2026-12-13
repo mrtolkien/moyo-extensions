@@ -1,0 +1,51 @@
+# After a merge: builds each new version once, signs the index with the catalog's key, and attaches the built files and the
+# index to the release `catalog`, which moyo.tolki.dev mirrors every 10 minutes. The environment `publish` holds the key and
+# waits for the maintainer's approval of each run. A version already published is never built again.
+name: publish
+
+on:
+  push:
+    branches: [main]
+    paths: ["extensions/**", "reviews/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment: publish
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/tool
+      - name: The release and the published index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view catalog >/dev/null 2>&1 || gh release create catalog --target main --title "The catalog" \
+            --notes "The signed index, the turn-off list and every built extension. moyo.tolki.dev mirrors them; devices fetch them from there."
+          mkdir -p live out
+          gh release download catalog -p 'index.json*' -D live || true
+      - name: Build what is new and sign the index
+        env:
+          CATALOG_KEY: ${{ secrets.CATALOG_KEY }}
+        run: |
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$CATALOG_KEY" > "$key"
+          moyo-catalog index . --live live --key "$key" --out out
+      - name: Attach the built files, then the index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          built=(out/*.ext)
+          if [ ${#built[@]} -gt 0 ]; then gh release upload catalog "${built[@]}"; fi
+          gh release upload catalog out/index.json.sig out/index.json --clobber

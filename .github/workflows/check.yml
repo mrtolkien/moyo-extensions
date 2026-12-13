@@ -1,0 +1,40 @@
+# Checks each version that a pull request adds: two builds of its commit must give the same file, its manifest must read
+# and name the entry's ID, and no code may turn text into code or load code at run time. The report is the run's summary,
+# which the pull request's checks link. It holds no secret and can write nothing: a pull request from a fork runs it too.
+#
+# TEMPORARY(catalog-manual-review): the maintainer reviews each version by hand, and `reviews/<id>/<version>.md` holds the notes.
+# replace-when: the checks run two model reviews of each version, as the spec of sharing extensions asks.
+name: check
+
+on:
+  pull_request:
+    paths: ["extensions/**", "reviews/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/tool
+      - name: The published index
+        run: |
+          mkdir -p live
+          for file in index.json index.json.sig; do
+            curl -fsSL -o "live/$file" "https://github.com/${GITHUB_REPOSITORY}/releases/download/catalog/$file" || rm -f "live/$file"
+          done
+      - name: Check each entry that changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          status=0
+          for file in $(git diff --name-only "$BASE" HEAD -- 'extensions/*.json'); do
+            [ -f "$file" ] || continue
+            moyo-catalog check "$file" --live live >> "$GITHUB_STEP_SUMMARY" || status=1
+          done
+          exit $status

@@ -1,0 +1,43 @@
+# Each day: signs the published index and turn-off list again for 7 days, with nothing else changed. A device refuses a list
+# past its expiry, so an old list cannot hold back a turn-off. The tool refuses a live list that the catalog's key did not
+# sign, so this job, which needs no approval, cannot publish anything new.
+name: resign
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog-release
+  cancel-in-progress: false
+
+jobs:
+  resign:
+    runs-on: ubuntu-24.04
+    environment: resign
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/tool
+        with:
+          nsh: "false"
+      - name: Sign the live lists again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CATALOG_KEY: ${{ secrets.CATALOG_KEY }}
+        run: |
+          mkdir -p live out
+          gh release download catalog -p 'index.json*' -p 'off.json*' -D live || { echo "nothing published yet"; exit 0; }
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$CATALOG_KEY" > "$key"
+          moyo-catalog resign live --key "$key" --out out
+          shopt -s nullglob
+          for name in off index; do
+            if [ -f "out/$name.json" ]; then gh release upload catalog "out/$name.json.sig" "out/$name.json" --clobber; fi
+          done
