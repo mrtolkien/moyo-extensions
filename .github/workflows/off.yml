@@ -1,5 +1,6 @@
 # Signs `off.json`, the versions that the maintainer turned off, once it changes on main. Each device stops a version that
-# it names at its next check, within 6 hours of being open, and offers the version that `back` names.
+# it names at its next check, within 6 hours of being open, and offers the version that `back` names. The tool refuses a list
+# that names a version, or a way back, that the published index lacks: a typo would stop nothing.
 name: off
 
 on:
@@ -33,9 +34,10 @@ jobs:
         run: |
           gh release view catalog >/dev/null 2>&1 || gh release create catalog --target main --title "The catalog" \
             --notes "The signed index, the turn-off list and every built extension. moyo.tolki.dev mirrors them; devices fetch them from there."
-          mkdir -p out
+          mkdir -p out live
+          gh release download catalog -p 'index.json*' -D live || true
           key=$(mktemp)
           trap 'rm -f "$key"' EXIT
           printf '%s\n' "$CATALOG_KEY" > "$key"
-          moyo-catalog off off.json --key "$key" --out out
+          moyo-catalog off off.json --key "$key" --out out --live live
           gh release upload catalog out/off.json.sig out/off.json --clobber

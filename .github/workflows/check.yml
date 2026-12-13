@@ -28,6 +28,17 @@ jobs:
           for file in index.json index.json.sig; do
             curl -fsSL -o "live/$file" "https://github.com/${GITHUB_REPOSITORY}/releases/download/catalog/$file" || rm -f "live/$file"
           done
+      - name: Reviews are the maintainer's
+        # `reviews/` is what the page shows under "Moyo's review": an author's pull request never writes it.
+        if: github.event.pull_request.user.login != github.repository_owner
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE" HEAD -- reviews/)
+          if [ -n "$changed" ]; then
+            { echo "## Refused: reviews are Moyo's"; echo; echo "This pull request changes:"; echo; echo "$changed" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
       - name: Check each entry that changed
         env:
           BASE: ${{ github.event.pull_request.base.sha }}

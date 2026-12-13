@@ -12,9 +12,9 @@ runs:
     - name: Download the catalog's tool
       shell: bash
       env:
-        TOOL: moyo-catalog-0.18.3-6111f706-x86_64-linux
-        TOOL_SHA256: 6111f7066eaaa12f0b1e5013573063758c77e96298709ae9265105ea053eda3d
-        TAG: tool-6111f706
+        TOOL: moyo-catalog-0.18.3-f295336b-x86_64-linux
+        TOOL_SHA256: f295336b63298eceffcf924d590d56bb9efde48ee99166b7632968d82d9cada0
+        TAG: tool-f295336b
       run: |
         curl -fsSLo "$RUNNER_TEMP/moyo-catalog" "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/$TOOL"
         echo "$TOOL_SHA256  $RUNNER_TEMP/moyo-catalog" | sha256sum -c -
