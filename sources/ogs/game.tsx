@@ -4,7 +4,7 @@
 // card with a still picture, which OGS's `board` component draws live on the devices of members who agreed.
 import { Scroll, signal, View } from "nsh";
 import { Input } from "nsh/base";
-import { chat, paneProps, shareCard, start } from "moyo/kit";
+import { chatInUse, paneProps, shareCard, start } from "moyo/kit";
 import { Btn, colours, Empty, Line, SIZE } from "./parts";
 import { fetchMoves, type Game, keepMoves, keptGame } from "./api";
 import type { BoardProps } from "./board";
@@ -64,7 +64,6 @@ function GamePane(props: { id: number }) {
   const study = signal<Study>(emptyStudy());
   /** Showing the person's branch rather than the game. */
   const onBranch = signal(false);
-  const inChat = signal<string | undefined>(undefined);
   const said = signal<string | undefined>(undefined);
   let width = 0;
 
@@ -85,7 +84,6 @@ function GamePane(props: { id: number }) {
     const all = movesOfLetters(known.moves ?? "", known.first ?? "b");
     moves.set(all);
     at.set(all.length);
-    inChat.set(await chat().catch(() => undefined));
   })();
 
   let saving: ReturnType<typeof setTimeout> | undefined;
@@ -137,8 +135,6 @@ function GamePane(props: { id: number }) {
     const g = game();
     if (!g) return;
     said.set(undefined);
-    // The chat in use may have changed since the pane opened.
-    inChat.set(await chat().catch(() => undefined));
     const picture = await stillOf(shown(), marks());
     const note = study().notes[key()];
     try {
@@ -214,7 +210,7 @@ function GamePane(props: { id: number }) {
               onChange={(e) => keep({ ...study(), notes: { ...study().notes, [key()]: e.value } }, true)}
               style={{ fontSize: SIZE.text, color: c.ink, minHeight: 56, padding: 8, borderRadius: 8, borderWidth: 1, borderColor: c.line }}
             />
-            <Btn main text={inChat() ? `Share move ${at()} with ${inChat()}` : `Share move ${at()}…`} onPress={() => void share()} />
+            <Btn main text={chatInUse() ? `Share move ${at()} with ${chatInUse()}` : `Share move ${at()}…`} onPress={() => void share()} />
             <If when={said()}>{(s) => <Line text={s()} under colour={c.warn} />}</If>
           </Scroll>
         )}
