@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "github",
+  "name": "GitHub",
+  "icon": "git-pull-request",
+  "code": "typescript",
+  "place": "right",
+  "hosts": [{ "scheme": "https", "host": "api.github.com" }],
+  "collections": ["repos", "state"],
+  "secrets": [{ "name": "token", "title": "Token" }],
+  "every": 30
+}

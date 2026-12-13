@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "tolkhome",
+  "name": "Tolkhome",
+  "icon": "utensils",
+  "code": "typescript",
+  "place": "right",
+  "hosts": [{ "scheme": "http", "host": "docker", "port": 3001 }],
+  "collections": ["state"],
+  "shares": true,
+  "every": 60
+}

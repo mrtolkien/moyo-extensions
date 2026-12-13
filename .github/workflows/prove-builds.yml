@@ -1,0 +1,47 @@
+# Proves that two machines build one extension into the same file, so that the hash that the index signs names one
+# file wherever the catalog's checks build it. Started by hand.
+name: prove-builds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NSH_VERSION: v0.9.0
+  TOOL: moyo-catalog-0.18.3-aaca36ed-x86_64-linux
+  TOOL_SHA256: aaca36ed5bed10bee346e80c08ed33d33877d472ef1cb07985462a9f0e34a005
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-22.04]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install NSH
+        run: |
+          curl -fsSL https://nsh.dev/install.sh | sh
+          echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
+      - name: Download the catalog's tool
+        run: |
+          curl -fsSLo moyo-catalog "https://moyo.tolki.dev/catalog/tool/$TOOL"
+          echo "$TOOL_SHA256  moyo-catalog" | sha256sum -c -
+          chmod +x moyo-catalog
+      - name: Build each extension twice
+        run: |
+          nsh --version
+          for folder in sources/tolkhome sources/github; do
+            first=$(./moyo-catalog build "$folder" | cut -d' ' -f1)
+            second=$(./moyo-catalog build "$folder" | cut -d' ' -f1)
+            echo "$first  $folder"
+            if [ "$first" != "$second" ]; then
+              echo "::error::two builds of $folder differ: $first and $second"
+              exit 1
+            fi
+          done
