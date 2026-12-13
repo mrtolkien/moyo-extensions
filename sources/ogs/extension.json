@@ -2,7 +2,7 @@
   "format": 1,
   "id": "ogs",
   "name": "OGS",
-  "icon": "circle-dot",
+  "icon": "grid-3x3",
   "code": "typescript",
   "place": "right",
   "hosts": [{ "host": "online-go.com" }],

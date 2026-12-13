@@ -2,7 +2,7 @@
 // person's own from a move, and a note at a move, all kept with the game on every device of theirs (`study.ts`). The left and
 // right arrows step through the moves, as on OGS. The main button shares the board at the move shown in the chat in use: a
 // card with a still picture, which OGS's `board` component draws live on the devices of members who agreed.
-import { Scroll, signal, View } from "nsh";
+import { cleanup, Scroll, signal, View } from "nsh";
 import { Input } from "nsh/base";
 import { chat, paneProps, shareCard, start } from "moyo/kit";
 import { Btn, colours, Empty, Line, SIZE } from "./parts";
@@ -87,6 +87,9 @@ function GamePane(props: { id: number }) {
     at.set(all.length);
     inChat.set(await chat().catch(() => undefined));
   })();
+  // The chat in use changes while the pane stays open: the button names the one that a share would reach now.
+  const following = setInterval(() => void chat().then((name) => inChat.set(name), () => undefined), 1_000);
+  cleanup(() => clearInterval(following));
 
   let saving: ReturnType<typeof setTimeout> | undefined;
   /** Keeps the study: at once for a mark or a stone, which a pane closed right after must not lose; a note once typing rests. */
