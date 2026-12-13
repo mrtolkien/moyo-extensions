@@ -1,0 +1,8 @@
+{
+  "id": "ogs",
+  "author": "Tolki",
+  "about": "Your games of Go on online-go.com beside every chat, each one open in its own pane, and boards to share in a chat.",
+  "repository": "https://github.com/mrtolkien/moyo-extensions",
+  "folder": "sources/ogs",
+  "versions": [{ "name": "1.0", "commit": "daaed7cf931e1f0e84c1a8f54b4fa0c229cc5785", "changes": ["The first version in the catalog."] }]
+}

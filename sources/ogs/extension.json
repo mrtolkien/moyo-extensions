@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "ogs",
+  "name": "OGS",
+  "icon": "circle-dot",
+  "code": "typescript",
+  "place": "right",
+  "hosts": [{ "host": "online-go.com" }],
+  "collections": ["games", "study"],
+  "shares": true,
+  "every": 30,
+  "settings": [{ "id": "player", "title": "Your player number on OGS", "kind": "text", "default": "" }],
+  "views": { "game": "game.tsx" },
+  "components": { "board": "board.tsx" }
+}

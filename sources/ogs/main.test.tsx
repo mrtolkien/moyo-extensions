@@ -1,0 +1,90 @@
+// OGS's list of games (`main.tsx`), on a stand-in host and network: what it kept shows at once, online-go.com out of reach
+// keeps it in view, a press opens a game's pane, and with no player number it says how to give one. Run here after
+// `just extension-kit extensions/ogs`: `nsh test main.test.tsx`.
+import { expect, open, test } from "nsh/test";
+import { game, host } from "./host.fixture";
+
+const hundred = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`games/${93251400 - i}`, game(i)]));
+
+test("the_list_opens_from_what_it_kept_in_under_100_ms", async () => {
+  // From the view's start to its list of 100 games drawn from its records (SC-007): the run's own start is not counted.
+  const app = await open("./main.tsx", { width: 400, height: 900, host: host({ records: hundred }), network: {} });
+  const began = Date.now();
+  await app.waitFor("text:Your games · 100");
+  expect(Date.now() - began).toBeLessThan(100);
+  // The newest first.
+  const rows = app.texts().filter((t) => t.includes(" · 12k"));
+  expect(rows[0]).toContain("Leetcat");
+});
+
+test("out_of_reach_keeps_the_games", async () => {
+  const app = await open("./main.tsx", { width: 400, height: 900, host: host({ records: hundred }), network: {} });
+  await app.waitFor("text:online-go.com is out of reach from here");
+  expect(app.shows("text:Your games · 100")).toBe(true);
+});
+
+test("no_player_number_leads_to_the_settings", async () => {
+  const app = await open("./main.tsx", { width: 400, height: 900, host: host({ player: "" }), network: {} });
+  await app.waitFor("text:Which player are you?");
+  expect(app.texts().some((t) => t.includes("Moyo's settings: Extensions, then OGS"))).toBe(true);
+});
+
+test("a_press_on_a_game_asks_for_its_pane", async () => {
+  const h = host({ records: hundred });
+  const app = await open("./main.tsx", { width: 400, height: 900, host: h, network: {} });
+  await app.waitFor("text:Your games · 100");
+  await app.press("label:Against Leetcat, Won by 36.5 points");
+  await app.waitUntil(() => app.host.calls().some((c) => c.name === "ext.pane"));
+  const asked = JSON.parse(String(app.host.calls().find((c) => c.name === "ext.pane")!.data));
+  expect(asked).toEqual({ view: "game", props: { game: 93251400 }, title: "Against Leetcat" });
+});
+
+test("a_game_never_opened_shows_its_size_not_an_empty_board", async () => {
+  const app = await open("./main.tsx", { width: 400, height: 900, host: host({ records: hundred }), network: {} });
+  await app.waitFor("text:Your games · 100");
+  expect(app.shows("label:The board of the game against Leetcat")).toBe(false);
+  expect(app.texts()).toContain("9×9");
+});
+
+test("a_new_player_number_lets_the_old_players_games_go", async () => {
+  // Player 1's game is kept; the person now gives player 2, whose one game is older.
+  const old = { ...game(0), id: 7, player: 1, ended: Date.now() };
+  const row = { id: 8, width: 9, black: 2, outcome: "Resignation", black_lost: false, white_lost: true, ended: "2026-01-01T00:00:00Z", players: { black: { username: "B" }, white: { username: "C" } } };
+  const h = host({ records: { "games/7": old }, player: "2" });
+  const app = await open("./main.tsx", { width: 400, height: 900, host: h, network: { "GET https://online-go.com/*": { status: 200, body: { results: [row] } } } });
+  await app.waitFor("text:Your games · 1");
+  expect([...h.records.keys()]).toEqual(["games/8"]);
+});
+
+test("a_fetch_keeps_the_moves_that_a_game_pane_kept_since", async () => {
+  // The list read the game without moves; its pane fetched them since; a fetch of the list keeps them.
+  const row = { id: 1, width: 9, black: 1469840, outcome: "Resignation", black_lost: false, white_lost: true, ended: "2026-12-11T01:16:03Z", players: { black: { username: "A" }, white: { username: "B" } } };
+  let answer = 0;
+  const h = host({ records: { "games/1": { ...game(0), id: 1, player: 1469840 } } });
+  const network = { "GET https://online-go.com/*": () => (answer++ === 0 ? { error: "unreachable" } : { status: 200, body: { results: [row] } }) };
+  const app = await open("./main.tsx", { width: 400, height: 900, host: h, network });
+  await app.waitFor("text:Your games · 1");
+  h.records.set("games/1", { ...(h.records.get("games/1") as object), moves: "eeff" });
+  await app.press("label:Fetch again");
+  await app.waitFor("text:Updated just now");
+  expect((h.records.get("games/1") as { moves?: string }).moves).toBe("eeff");
+});
+
+test("a_fetch_keeps_the_newest_games_with_their_moves", async () => {
+  const row = (id: number, ended: string) => ({
+    id,
+    width: 9,
+    black: 1469840,
+    outcome: "Resignation",
+    black_lost: false,
+    white_lost: true,
+    ended,
+    players: { black: { username: "トルキ", ranking: 18.77 }, white: { username: "Leetcat", ranking: 18.2 } },
+  });
+  const network = { "GET https://online-go.com/*": { status: 200, body: { results: [row(1, "2026-12-11T01:16:03Z"), row(2, "2026-12-10T01:16:03Z")] } } };
+  const h = host();
+  const app = await open("./main.tsx", { width: 400, height: 900, host: h, network });
+  await app.waitFor("text:Your games · 2");
+  expect(app.texts().some((t) => t.startsWith("Won by resignation"))).toBe(true);
+  expect([...h.records.keys()].sort()).toEqual(["games/1", "games/2"]);
+});
