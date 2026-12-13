@@ -2,9 +2,9 @@
 // person's own from a move, and a note at a move, all kept with the game on every device of theirs (`study.ts`). The left and
 // right arrows step through the moves, as on OGS. The main button shares the board at the move shown in the chat in use: a
 // card with a still picture, which OGS's `board` component draws live on the devices of members who agreed.
-import { cleanup, Scroll, signal, View } from "nsh";
+import { Scroll, signal, View } from "nsh";
 import { Input } from "nsh/base";
-import { chat, paneProps, shareCard, start } from "moyo/kit";
+import { chatInUse, paneProps, shareCard, start } from "moyo/kit";
 import { Btn, colours, Empty, Line, SIZE } from "./parts";
 import { fetchMoves, type Game, keepMoves, keptGame } from "./api";
 import type { BoardProps } from "./board";
@@ -64,7 +64,6 @@ function GamePane(props: { id: number }) {
   const study = signal<Study>(emptyStudy());
   /** Showing the person's branch rather than the game. */
   const onBranch = signal(false);
-  const inChat = signal<string | undefined>(undefined);
   const said = signal<string | undefined>(undefined);
   let width = 0;
 
@@ -85,11 +84,7 @@ function GamePane(props: { id: number }) {
     const all = movesOfLetters(known.moves ?? "", known.first ?? "b");
     moves.set(all);
     at.set(all.length);
-    inChat.set(await chat().catch(() => undefined));
   })();
-  // The chat in use changes while the pane stays open: the button names the one that a share would reach now.
-  const following = setInterval(() => void chat().then((name) => inChat.set(name), () => undefined), 1_000);
-  cleanup(() => clearInterval(following));
 
   let saving: ReturnType<typeof setTimeout> | undefined;
   /** Keeps the study: at once for a mark or a stone, which a pane closed right after must not lose; a note once typing rests. */
@@ -140,8 +135,6 @@ function GamePane(props: { id: number }) {
     const g = game();
     if (!g) return;
     said.set(undefined);
-    // The chat in use may have changed since the pane opened.
-    inChat.set(await chat().catch(() => undefined));
     const picture = await stillOf(shown(), marks());
     const note = study().notes[key()];
     try {
@@ -217,7 +210,7 @@ function GamePane(props: { id: number }) {
               onChange={(e) => keep({ ...study(), notes: { ...study().notes, [key()]: e.value } }, true)}
               style={{ fontSize: SIZE.text, color: c.ink, minHeight: 56, padding: 8, borderRadius: 8, borderWidth: 1, borderColor: c.line }}
             />
-            <Btn main text={inChat() ? `Share move ${at()} with ${inChat()}` : `Share move ${at()}…`} onPress={() => void share()} />
+            <Btn main text={chatInUse() ? `Share move ${at()} with ${chatInUse()}` : `Share move ${at()}…`} onPress={() => void share()} />
             <If when={said()}>{(s) => <Line text={s()} under colour={c.warn} />}</If>
           </Scroll>
         )}
