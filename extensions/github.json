@@ -1,0 +1,8 @@
+{
+  "id": "github",
+  "author": "Tolki",
+  "about": "Your pull requests and the checks that wait on them, beside every chat.",
+  "repository": "https://github.com/mrtolkien/moyo-extensions",
+  "folder": "sources/github",
+  "versions": [{ "name": "1.0", "commit": "20d748198f62e89b4d51a0b7fee5afffcf35ca97", "changes": ["The first version in the catalog."] }]
+}
