@@ -30,7 +30,7 @@ jobs:
           echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
       - name: Download the catalog's tool
         run: |
-          curl -fsSLo moyo-catalog "https://moyo.tolki.dev/catalog/tool/$TOOL"
+          curl -fsSLo moyo-catalog "https://github.com/mrtolkien/moyo-extensions/releases/download/tool-aaca36ed/$TOOL"
           echo "$TOOL_SHA256  moyo-catalog" | sha256sum -c -
           chmod +x moyo-catalog
       - name: Build each extension twice
