@@ -150,6 +150,11 @@ function GamePane(props: { id: number }) {
         ],
         link: { text: "Open on OGS", url: `https://online-go.com/game/${g.id}` },
         component: "board",
+        // The board takes the card from edge to edge, and the chat's width on a phone: a Moyo before `fullWidth` leaves it out.
+        fullWidth: true,
+        // A little taller than wide, for the row of arrows under the board (`ARROWS` of `board.tsx`): the board itself then keeps the
+        // whole width. A Moyo that knows no shape under a square draws a square, and the board is that row narrower.
+        ratio: 0.9,
         props: JSON.parse(JSON.stringify(boardProps(g.size, line(), at(), marks(), firstColour(), g.setup))) as Record<string, never>,
       });
     } catch (error) {
