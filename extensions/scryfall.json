@@ -11,6 +11,13 @@
       "changes": [
         "The first version in the catalog."
       ]
+    },
+    {
+      "name": "1.1",
+      "commit": "109316208a4dca76c1935ec8b7404b7ba489c32d",
+      "changes": [
+        "The rules text shows Scryfall's symbols in the line, such as the tap symbol of {T}, instead of the letters in braces."
+      ]
     }
   ]
 }
