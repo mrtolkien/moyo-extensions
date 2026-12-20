@@ -11,6 +11,13 @@
       "changes": [
         "The first version in the catalog."
       ]
+    },
+    {
+      "name": "1.1",
+      "commit": "1b3a104fe8dd9d81259b55a1f104681dfbaefc76",
+      "changes": [
+        "A playlist that you just made no longer shows \"YouTube refused.\": the extension waits for YouTube to see it, and keeps the videos that wait for it. \"New playlist\" is now the first row of the picker. The switch of a chat follows your answer to Moyo's question when you come back to the pane, and says what it waits for."
+      ]
     }
   ]
 }

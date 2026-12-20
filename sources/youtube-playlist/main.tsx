@@ -44,7 +44,8 @@ onLinks(async (link) => {
 
 /**
  * Adds the videos that wait to the playlists of their chats that have one: once the person signed in again, or picked a playlist. A
- * video that YouTube refuses (deleted, private, or a playlist gone) is dropped; signed out again, or a quota spent, the rest waits.
+ * video that YouTube refuses (deleted, or private) is dropped; signed out again, or a quota spent, the rest waits, and so does a
+ * video whose playlist YouTube cannot see yet.
  */
 async function addWaiting(): Promise<void> {
   for (const { key, value } of await waiting.list()) {
@@ -58,7 +59,9 @@ async function addWaiting(): Promise<void> {
       try {
         await addOnce(playlist.id, key);
       } catch (error) {
-        if (error instanceof Refused && error.why !== "other") return;
+        // A playlist that YouTube cannot see yet (just made) keeps the video for this chat, and the others go on.
+        if (error instanceof Refused && error.why === "notFound") left.push(chat);
+        else if (error instanceof Refused && error.why !== "other") return;
       }
     }
     await (left.length ? waiting.put(key, { ...value, chats: left }) : waiting.remove(key));
@@ -121,6 +124,9 @@ function Pane() {
   const again = signal(0);
   const fetched = signal<number | undefined>(undefined);
   const problem = signal<string | undefined>(undefined);
+  // Moyo's question about this chat's links is answered on a page of its own, later: while it waits, the pane says so and looks again.
+  const asking = signal(false);
+  let round = 0;
   const chat = () => chatInUse();
   const on = () => (chat() ? ticked().includes(chat()!) : false);
   const load = async () => {
@@ -141,14 +147,41 @@ function Pane() {
   const signedInAgain = async () => {
     for (const { key, value } of await waiting.list().catch(() => [])) if (value.why === "signIn") await waiting.put(key, { ...value, why: "playlist" }).catch(() => undefined);
   };
+  /** Opens Moyo's question. `askChat` returns when the page opens, not when the person answers: look again each second for two minutes. */
+  const ask = async () => {
+    const mine = ++round;
+    asking.set(true);
+    const was = on();
+    try {
+      await askChat();
+      for (let i = 0; i < 120 && round === mine; i++) {
+        await new Promise((done) => setTimeout(done, 1000));
+        if (round !== mine) return;
+        ticked.set(await linkChats().catch(() => ticked()));
+        if (on() !== was) break;
+      }
+    } catch {
+      // A press that Moyo refused: nothing to wait for.
+    }
+    if (round === mine) {
+      asking.set(false);
+      await load();
+    }
+  };
   const pick = async () => {
     picking.set(await playlists().catch(() => []));
   };
-  const keep = async (p: { id: string; title: string }) => {
+  const keep = async (p: { id: string; title: string }, made = false) => {
     const name = chat();
     if (!name) return;
     await chosen.put(name, { id: p.id, title: p.title });
     picking.set(undefined);
+    // A playlist that was just made is empty, and YouTube may not see it for a second: the pane shows it so until it lists it.
+    if (made) {
+      list.set([]);
+      fetched.set(Date.now());
+      problem.set(undefined);
+    }
     void load();
   };
   return (
@@ -161,19 +194,19 @@ function Pane() {
                 <Choice
                   icon="play"
                   title={`Add ${name()}'s videos to a playlist`}
-                  line={on() ? "Each YouTube link sent in this chat" : "Moyo asks first"}
-                  onPress={() => void askChat().then(load)}
-                  end={<Switch name={`Add ${name()}'s videos to a playlist`} checked={on()} onChange={() => void askChat().then(load)} />}
+                  line={asking() ? "Waiting for your OK in Moyo's settings" : on() ? "Each YouTube link sent in this chat" : "Needs your OK to see this chat's YouTube links"}
+                  onPress={() => void ask()}
+                  end={<Switch name={`Add ${name()}'s videos to a playlist`} checked={on()} onChange={() => void ask()} />}
                 />
                 <If when={on()}>
                   <Choice icon="list" title={playlist()?.title ?? "Pick a playlist"} line={playlist() ? "Playlist · private" : "One of yours, or a new one"} onPress={() => void pick()} />
                   <If when={picking()}>
                     {(lists) => (
                       <Section title="Your playlists">
+                        <Choice icon="plus" title="New playlist" line={`From ${name()}`} onPress={() => void newPlaylist(`From ${name()}`).then((p) => keep(p, true))} />
                         <Each of={lists()} key={(p) => p.id}>
                           {(p) => <Choice icon="list" title={p().title} line={`${p().count} videos`} onPress={() => void keep(p())} />}
                         </Each>
-                        <Choice icon="plus" title="New playlist" line={`From ${name()}`} onPress={() => void newPlaylist(`From ${name()}`).then(keep)} />
                       </Section>
                     )}
                   </If>
