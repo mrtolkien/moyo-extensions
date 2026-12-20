@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "scryfall",
+  "name": "Scryfall",
+  "icon": "sparkles",
+  "code": "typescript",
+  "place": "none",
+  "hosts": [{ "host": "api.scryfall.com" }, { "host": "cards.scryfall.io" }],
+  "components": { "card": "card.tsx" },
+  "links": [{ "pattern": "https://scryfall.com/card/*", "shows": "the Magic card", "component": "card" }]
+}

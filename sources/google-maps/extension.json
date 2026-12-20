@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "google-maps",
+  "name": "Google Maps",
+  "icon": "map-pin",
+  "code": "typescript",
+  "place": "none",
+  "components": { "map": "map.tsx" },
+  "links": [{ "pattern": "https://{www.}?google.com/maps/place/*", "shows": "the place on its map", "component": "map" }]
+}
