@@ -124,6 +124,9 @@ function Pane() {
   const again = signal(0);
   const fetched = signal<number | undefined>(undefined);
   const problem = signal<string | undefined>(undefined);
+  // Moyo's question about this chat's links is answered on a page of its own, later: while it waits, the pane says so and looks again.
+  const asking = signal(false);
+  let round = 0;
   const chat = () => chatInUse();
   const on = () => (chat() ? ticked().includes(chat()!) : false);
   const load = async () => {
@@ -143,6 +146,27 @@ function Pane() {
   // Signed in: the videos kept for a sign-in wait now for their playlist alone, and the pane goes on.
   const signedInAgain = async () => {
     for (const { key, value } of await waiting.list().catch(() => [])) if (value.why === "signIn") await waiting.put(key, { ...value, why: "playlist" }).catch(() => undefined);
+  };
+  /** Opens Moyo's question. `askChat` returns when the page opens, not when the person answers: look again each second for two minutes. */
+  const ask = async () => {
+    const mine = ++round;
+    asking.set(true);
+    const was = on();
+    try {
+      await askChat();
+      for (let i = 0; i < 120 && round === mine; i++) {
+        await new Promise((done) => setTimeout(done, 1000));
+        if (round !== mine) return;
+        ticked.set(await linkChats().catch(() => ticked()));
+        if (on() !== was) break;
+      }
+    } catch {
+      // A press that Moyo refused: nothing to wait for.
+    }
+    if (round === mine) {
+      asking.set(false);
+      await load();
+    }
   };
   const pick = async () => {
     picking.set(await playlists().catch(() => []));
@@ -170,9 +194,9 @@ function Pane() {
                 <Choice
                   icon="play"
                   title={`Add ${name()}'s videos to a playlist`}
-                  line={on() ? "Each YouTube link sent in this chat" : "Moyo asks first"}
-                  onPress={() => void askChat().then(load)}
-                  end={<Switch name={`Add ${name()}'s videos to a playlist`} checked={on()} onChange={() => void askChat().then(load)} />}
+                  line={asking() ? "Waiting for your OK in Moyo's settings" : on() ? "Each YouTube link sent in this chat" : "Needs your OK to see this chat's YouTube links"}
+                  onPress={() => void ask()}
+                  end={<Switch name={`Add ${name()}'s videos to a playlist`} checked={on()} onChange={() => void ask()} />}
                 />
                 <If when={on()}>
                   <Choice icon="list" title={playlist()?.title ?? "Pick a playlist"} line={playlist() ? "Playlist · private" : "One of yours, or a new one"} onPress={() => void pick()} />

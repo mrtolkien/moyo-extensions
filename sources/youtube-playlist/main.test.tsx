@@ -224,3 +224,18 @@ test("a_video_waits_while_youtube_cannot_see_its_playlist_yet", async () => {
   await app.waitUntil(() => lists >= 6, { timeout: 8000 });
   expect([lists >= 6, pane.records.get("waiting/abcdefg"), added]).toEqual([true, { chats: ["Gary"], why: "playlist" }, []]);
 });
+
+test("the_switch_follows_the_persons_answer_to_moyos_question_when_they_come_back", async () => {
+  // `askChat` opens Moyo's own page and returns at once: the person answers there, later, and the pane must show the answer.
+  const ask = { secrets: SIGNED_IN, ticked: [] as string[] };
+  const h = host(ask);
+  const app = await open("./main.tsx", { width: 400, height: 900, host: h.host, network: google([]) });
+  await app.waitFor("text:Needs your OK to see this chat's YouTube links");
+  await app.press("text:Add Gary's videos to a playlist");
+  await app.waitFor("text:Waiting for your OK in Moyo's settings");
+  expect(h.ticks.length).toBe(1);
+  // The person ticks the chat in Moyo's page and goes back to the pane.
+  ask.ticked.push("Gary");
+  await app.waitFor("text:Each YouTube link sent in this chat", { timeout: 5000 });
+  expect(app.shows("text:Pick a playlist")).toBe(true);
+});
