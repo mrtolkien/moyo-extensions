@@ -44,7 +44,8 @@ onLinks(async (link) => {
 
 /**
  * Adds the videos that wait to the playlists of their chats that have one: once the person signed in again, or picked a playlist. A
- * video that YouTube refuses (deleted, private, or a playlist gone) is dropped; signed out again, or a quota spent, the rest waits.
+ * video that YouTube refuses (deleted, or private) is dropped; signed out again, or a quota spent, the rest waits, and so does a
+ * video whose playlist YouTube cannot see yet.
  */
 async function addWaiting(): Promise<void> {
   for (const { key, value } of await waiting.list()) {
@@ -58,7 +59,9 @@ async function addWaiting(): Promise<void> {
       try {
         await addOnce(playlist.id, key);
       } catch (error) {
-        if (error instanceof Refused && error.why !== "other") return;
+        // A playlist that YouTube cannot see yet (just made) keeps the video for this chat, and the others go on.
+        if (error instanceof Refused && error.why === "notFound") left.push(chat);
+        else if (error instanceof Refused && error.why !== "other") return;
       }
     }
     await (left.length ? waiting.put(key, { ...value, chats: left }) : waiting.remove(key));
@@ -144,11 +147,17 @@ function Pane() {
   const pick = async () => {
     picking.set(await playlists().catch(() => []));
   };
-  const keep = async (p: { id: string; title: string }) => {
+  const keep = async (p: { id: string; title: string }, made = false) => {
     const name = chat();
     if (!name) return;
     await chosen.put(name, { id: p.id, title: p.title });
     picking.set(undefined);
+    // A playlist that was just made is empty, and YouTube may not see it for a second: the pane shows it so until it lists it.
+    if (made) {
+      list.set([]);
+      fetched.set(Date.now());
+      problem.set(undefined);
+    }
     void load();
   };
   return (
@@ -170,10 +179,10 @@ function Pane() {
                   <If when={picking()}>
                     {(lists) => (
                       <Section title="Your playlists">
+                        <Choice icon="plus" title="New playlist" line={`From ${name()}`} onPress={() => void newPlaylist(`From ${name()}`).then((p) => keep(p, true))} />
                         <Each of={lists()} key={(p) => p.id}>
                           {(p) => <Choice icon="list" title={p().title} line={`${p().count} videos`} onPress={() => void keep(p())} />}
                         </Each>
-                        <Choice icon="plus" title="New playlist" line={`From ${name()}`} onPress={() => void newPlaylist(`From ${name()}`).then(keep)} />
                       </Section>
                     )}
                   </If>

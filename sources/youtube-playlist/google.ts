@@ -68,12 +68,26 @@ export async function poll(code: DeviceCode): Promise<Polled> {
 /** The access token of this run, while it lasts. */
 let held: { token: string; until: number } | undefined;
 
-/** Why YouTube's API refused: the sign-in is gone (revoked, or past its time), or its daily quota is spent. */
+/**
+ * Why YouTube's API refused: the sign-in is gone (revoked, or past its time), its daily quota is spent, or it cannot find the
+ * playlist (`notFound`: a playlist that was just made is not seen for a second or two, and one that was deleted never is).
+ */
 export class Refused extends Error {
-  constructor(readonly why: "signIn" | "quota" | "other") {
-    super(why === "signIn" ? "Sign in to YouTube again." : why === "quota" ? "YouTube's quota of today is spent." : "YouTube refused.");
+  constructor(readonly why: "signIn" | "quota" | "notFound" | "other") {
+    super(
+      why === "signIn"
+        ? "Sign in to YouTube again."
+        : why === "quota"
+          ? "YouTube's quota of today is spent."
+          : why === "notFound"
+            ? "YouTube cannot find this playlist yet. Try again in a moment."
+            : "YouTube refused.",
+    );
   }
 }
+
+/** How long a call on a playlist's videos waits for YouTube to see a playlist that was just made: `times` more tries, `every` milliseconds apart. */
+const WAIT = { every: 1000, times: 4 };
 
 /** Whether the person signed in: a sign-in is kept. */
 export const signedIn = async (): Promise<boolean> => (await secret("google")) !== undefined;
@@ -91,8 +105,20 @@ async function token(): Promise<string> {
   return held.token;
 }
 
-/** Calls YouTube's API with the person's token. */
+/** Calls YouTube's API with the person's token. A playlist that YouTube cannot see yet is waited for, on the calls on its videos. */
 async function youtube<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  for (let tried = 0; ; tried++) {
+    try {
+      return await call<T>(path, init);
+    } catch (error) {
+      if (!(error instanceof Refused && error.why === "notFound" && path.startsWith("playlistItems") && tried < WAIT.times)) throw error;
+      await new Promise((done) => setTimeout(done, WAIT.every));
+    }
+  }
+}
+
+/** One call to YouTube's API with the person's token. */
+async function call<T>(path: string, init: { method?: string; body?: unknown }): Promise<T> {
   const answer = await fetch(`https://www.googleapis.com/youtube/v3/${path}`, {
     method: init.method ?? "GET",
     headers: { Authorization: `Bearer ${await token()}`, ...(init.body ? { "Content-Type": "application/json" } : {}) },
@@ -102,6 +128,10 @@ async function youtube<T>(path: string, init: { method?: string; body?: unknown 
   if (answer.status === 403) {
     const reason = ((await answer.json().catch(() => ({}))) as { error?: { errors?: { reason?: string }[] } }).error?.errors?.[0]?.reason;
     throw new Refused(reason === "quotaExceeded" || reason === "dailyLimitExceeded" ? "quota" : "other");
+  }
+  if (answer.status === 404) {
+    const reason = ((await answer.json().catch(() => ({}))) as { error?: { errors?: { reason?: string }[] } }).error?.errors?.[0]?.reason;
+    throw new Refused(reason === "playlistNotFound" ? "notFound" : "other");
   }
   if (!answer.ok) throw new Refused("other");
   return (await answer.json()) as T;

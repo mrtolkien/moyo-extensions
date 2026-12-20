@@ -122,7 +122,7 @@ test("a_link_of_a_chat_with_no_playlist_yet_waits_for_the_playlist_picked", asyn
   await app.waitFor("text:Pick a playlist");
   await app.press("text:Pick a playlist");
   await app.waitFor("text:From Gary");
-  await app.press("text:From Gary >> nth=0");
+  await app.press("text:0 videos");
   await app.waitUntil(() => added.length === 1 && !pane.records.has("waiting/abcdefg"));
   expect(added).toEqual(["abcdefg"]);
 });
@@ -178,4 +178,49 @@ test("a_video_that_youtube_refuses_is_dropped_and_the_others_still_go", async ()
   await open("./main.tsx", { width: 400, height: 800, host: pane.host, network });
   await new Promise((done) => setTimeout(done, 500));
   expect([pane.records.has("waiting/gone0000"), pane.records.has("waiting/kept0000"), added]).toEqual([false, false, ["PLgary kept0000", "PLfamily kept0000"]]);
+});
+
+const SIGNED_IN = { google: "rt-1", "client-id": "id", "client-secret": "shh" };
+/** YouTube's answer for a playlist that it cannot see (yet). */
+const NOT_FOUND = { status: 404, body: { error: { errors: [{ reason: "playlistNotFound" }] } } };
+
+test("a_new_playlist_is_first_in_the_picker_and_a_just_made_one_is_not_a_refusal", async () => {
+  // YouTube cannot see a playlist for a second or two after it made it: the list of its videos answers "not found" twice.
+  const lists: string[] = [];
+  const net = {
+    ...google([]),
+    "GET https://www.googleapis.com/youtube/v3/playlists*": () => ({ status: 200, body: { items: [{ id: "PLold", snippet: { title: "Old favourites" }, contentDetails: { itemCount: 3 } }] } }),
+    "POST https://www.googleapis.com/youtube/v3/playlists*": () => ({ status: 200, body: { id: "PLnew", snippet: { title: "From Gary" } } }),
+    "GET https://www.googleapis.com/youtube/v3/playlistItems*": (request: { url?: string }) => {
+      lists.push(String(request.url));
+      return lists.length <= 2 ? NOT_FOUND : { status: 200, body: { items: [{ snippet: { title: "Video v1", resourceId: { videoId: "v1" } } }] } };
+    },
+  };
+  const h = host({ secrets: SIGNED_IN, ticked: ["Gary"] });
+  const app = await open("./main.tsx", { width: 400, height: 900, host: h.host, network: net });
+  await app.waitFor("text:Pick a playlist");
+  await app.press("text:Pick a playlist");
+  await app.waitFor("text:Old favourites");
+  // "New playlist" comes before the person's own playlists.
+  const texts = app.texts();
+  expect(texts.indexOf("New playlist")).toBeGreaterThan(-1);
+  expect(texts.indexOf("New playlist")).toBeLessThan(texts.indexOf("Old favourites"));
+  await app.press("text:New playlist");
+  await app.waitFor("text:Video v1", { timeout: 8000 });
+  expect([app.shows("text:YouTube refused."), app.shows("text:From Gary"), h.records.get("playlists/Gary")]).toEqual([false, true, { id: "PLnew", title: "From Gary" }]);
+});
+
+test("a_video_waits_while_youtube_cannot_see_its_playlist_yet", async () => {
+  const added: string[] = [];
+  let lists = 0;
+  const net = {
+    ...google([], added),
+    "GET https://www.googleapis.com/youtube/v3/playlistItems*": () => (lists++, NOT_FOUND),
+  };
+  const pane = host({ secrets: SIGNED_IN, records: { "playlists/Gary": PLAYLIST, "waiting/abcdefg": { chats: ["Gary"], why: "playlist" } }, ticked: ["Gary"] });
+  const app = await open("./main.tsx", { width: 400, height: 900, host: pane.host, network: net });
+  // The first try and four more, a second apart, for the video; the sixth call is the pane listing the playlist, after that.
+  // The video stays where it waits, for the next run.
+  await app.waitUntil(() => lists >= 6, { timeout: 8000 });
+  expect([lists >= 6, pane.records.get("waiting/abcdefg"), added]).toEqual([true, { chats: ["Gary"], why: "playlist" }, []]);
 });
