@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "id": "youtube-playlist",
+  "name": "YouTube playlist",
+  "icon": "play",
+  "code": "typescript",
+  "place": "right",
+  "hosts": [
+    {
+      "host": "oauth2.googleapis.com"
+    },
+    {
+      "host": "www.googleapis.com"
+    }
+  ],
+  "collections": [
+    "playlists",
+    "waiting"
+  ],
+  "secrets": [
+    {
+      "name": "google",
+      "title": "your YouTube sign-in"
+    }
+  ],
+  "links": [
+    {
+      "pattern": "https://{www.}?youtube.com/watch",
+      "acts": true
+    },
+    {
+      "pattern": "https://m.youtube.com/watch",
+      "acts": true
+    },
+    {
+      "pattern": "https://youtu.be/*",
+      "acts": true
+    }
+  ]
+}

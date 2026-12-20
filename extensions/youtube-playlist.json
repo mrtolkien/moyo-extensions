@@ -1,0 +1,16 @@
+{
+  "id": "youtube-playlist",
+  "author": "Tolki",
+  "about": "Adds the YouTube videos that are sent in a chat to a playlist of yours, one playlist for each chat that you turn on.",
+  "repository": "https://github.com/mrtolkien/moyo-extensions",
+  "folder": "sources/youtube-playlist",
+  "versions": [
+    {
+      "name": "1.0",
+      "commit": "3c8b1bcf87b69ef6a1fd337a28da431dd6cd8d76",
+      "changes": [
+        "The first version in the catalog."
+      ]
+    }
+  ]
+}
