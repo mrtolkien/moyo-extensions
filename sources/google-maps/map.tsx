@@ -1,8 +1,8 @@
 // Google Maps' card in a chat: the map that the link's own card showed, with the place's pin in its middle, then the place's
-// name, read from the address, and its point. Without a map, the name and the point alone. As tall as what it holds.
+// name, read from the address, and its point or its address. Without a map, the name and that line alone. As tall as what it holds.
 import { Image, Text, View } from "nsh";
 import { cardHeight, cardPicture, look, paneProps, start } from "moyo/kit";
-import { type Place, pointWords } from "./place";
+import { detailWords, type Place } from "./place";
 
 /** The map's height, in points: a wide strip, as a chat's card should stay short. */
 const MAP_HEIGHT = 180;
@@ -26,7 +26,7 @@ function MapCard(props: { place: Place }) {
         </If>
         <View style={{ paddingHorizontal: 12, paddingVertical: 10, gap: 2 }}>
           <Text style={[L.ui("size", "700"), { color: L.c().ink }]}>{props.place.name}</Text>
-          <If when={pointWords(props.place)}>{(p) => <Text style={[L.ui("under"), { color: L.c().inkQuiet }]}>{p()}</Text>}</If>
+          <If when={detailWords(props.place)}>{(p) => <Text style={[L.ui("under"), { color: L.c().inkQuiet }]}>{p()}</Text>}</If>
         </View>
       </View>
     </View>
