@@ -1,7 +1,7 @@
 {
   "id": "google-maps",
   "author": "Tolki",
-  "about": "A Google Maps link to a place shows the place on its map in the chat.",
+  "about": "A Google Maps link to a place, long or short, shows the place on its map in the chat.",
   "repository": "https://github.com/mrtolkien/moyo-extensions",
   "folder": "sources/google-maps",
   "versions": [
@@ -10,6 +10,13 @@
       "commit": "3c8b1bcf87b69ef6a1fd337a28da431dd6cd8d76",
       "changes": [
         "The first version in the catalog."
+      ]
+    },
+    {
+      "name": "1.1",
+      "commit": "7072ff40cdfe294613db2d72848f708695d90bea",
+      "changes": [
+        "A short link of Google Maps (maps.app.goo.gl) draws its place too: the extension reads where the link leads, and asks for that one host."
       ]
     }
   ]

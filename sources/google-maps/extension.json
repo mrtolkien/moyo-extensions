@@ -5,6 +5,10 @@
   "icon": "map-pin",
   "code": "typescript",
   "place": "none",
+  "hosts": [{ "host": "maps.app.goo.gl" }],
   "components": { "map": "map.tsx" },
-  "links": [{ "pattern": "https://{www.}?google.com/maps/place/*", "shows": "the place on its map", "component": "map" }]
+  "links": [
+    { "pattern": "https://{www.}?google.com/maps/place/*", "shows": "the place on its map", "component": "map" },
+    { "pattern": "https://maps.app.goo.gl/*", "shows": "the place on its map", "component": "map" }
+  ]
 }
