@@ -1,6 +1,6 @@
 // Scryfall's card in a chat, short: the card's picture on the left, 144 by 200 points (the human, 2026-12-19: "make the card
 // picture ~twice as big"); on the right its name with its cost in Scryfall's symbols, its type, its rules text without its
-// reminder text, and a creature's power and toughness. The card is as tall as what it holds, and no shorter than its picture.
+// reminder text and with its symbols ({T}, {E}, {G}) drawn in the line, and a creature's power and toughness. The card is as tall as what it holds, and no shorter than its picture.
 import { Image, signal, Text, View } from "nsh";
 import { cardHeight, cardPicture, look, paneProps, start } from "moyo/kit";
 import type { Card } from "./api";
@@ -20,11 +20,40 @@ function Cost(props: { mana: string }) {
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 2, flexShrink: 0, maxWidth: 120 }}>
       <Each of={symbols} key={(s, i) => `${s}${i}`}>
         {(s) => {
-          const src = symbolOf(s().slice(1, -1));
-          return src ? <Image src={src} fadeDuration={0} accessibilityLabel={s()} style={{ width: 17, height: 17 }} /> : <Text style={[L.ui("under"), { color: L.c().inkQuiet }]}>{s()}</Text>;
+          // The picture follows the theme: a black symbol with no round takes the text's colour of the moment.
+          const src = () => symbolOf(s().slice(1, -1), L.c().ink);
+          return src() ? <Image src={src()!} fadeDuration={0} accessibilityLabel={s()} style={{ width: 17, height: 17 }} /> : <Text style={[L.ui("under"), { color: L.c().inkQuiet }]}>{s()}</Text>;
         }}
       </Each>
     </View>
+  );
+}
+
+/** The parts of a line of rules text: its words, and each symbol in it, `{T}`, on its own. */
+export const partsOf = (line: string): string[] => line.split(/(\{[^}]+\})/).filter((part) => part !== "");
+
+/**
+ * A line of rules text with its symbols drawn in the line, as the printed card has them (`{T}, Sacrifice this artifact`): each
+ * a little smaller than the text's size, on the middle of its line. A copy of the text gives the symbol as written. A symbol
+ * that Scryfall's list lacks stays as written.
+ */
+function Rules(props: { line: string; step: "under" | "size" }) {
+  const L = look();
+  const style = () => L.ui(props.step);
+  const side = () => Math.round(Number(style().fontSize ?? 15) * 0.95);
+  return (
+    <Text style={[style(), { color: L.c().ink }]}>
+      <Each of={partsOf(props.line)} key={(part, i) => `${i}${part}`}>
+        {(part) => {
+          const src = () => (/^\{[^}]+\}$/.test(part()) ? symbolOf(part().slice(1, -1), L.c().ink) : undefined);
+          return src() ? (
+            <Image src={src()!} fadeDuration={0} accessibilityLabel={part()} copyText={part()} style={{ width: side(), height: side(), marginHorizontal: 1, verticalAlign: "middle" }} />
+          ) : (
+            <Text>{part()}</Text>
+          );
+        }}
+      </Each>
+    </Text>
   );
 }
 
@@ -50,7 +79,7 @@ function ScryfallCard(props: { card: Card }) {
           <Text style={[L.ui("under", "600"), { color: L.c().inkQuiet }]}>{c.type}</Text>
           <View style={{ gap: 4, marginTop: 2 }}>
             <Each of={lines} key={(line, i) => `${i}${line}`}>
-              {(line) => <Text style={[L.ui(narrow() ? "under" : "size"), { color: L.c().ink }]}>{line()}</Text>}
+              {(line) => <Rules line={line()} step={narrow() ? "under" : "size"} />}
             </Each>
           </View>
           <If when={c.pt}>{(pt) => <Text style={[L.ui("size", "700"), { color: L.c().ink, alignSelf: "flex-end", marginTop: 2 }]}>{pt()}</Text>}</If>

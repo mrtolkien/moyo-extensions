@@ -3,6 +3,8 @@
 // text, as tall as what it holds. The two cards are Scryfall's answers of 2026-12-19, cut to the fields that the card reads.
 import { expect, open, test } from "nsh/test";
 import { cardOfAddress, rulesOf } from "./api";
+import { partsOf } from "./card";
+import { symbolOf } from "./symbols";
 
 const CRYPTIC = {
   name: "Cryptic Command",
@@ -96,4 +98,39 @@ test("the_component_draws_the_card_and_asks_for_its_height", async () => {
   await app.waitUntil(() => sizes.length > 0);
   // No shorter than its picture of 200 points, and its 12 points of room above and below.
   expect(sizes.at(-1)! >= 224).toBe(true);
+});
+
+test("a_line_of_rules_text_splits_into_its_words_and_its_symbols", () => {
+  expect(partsOf("{T}, Sacrifice this artifact: Add three mana of any one color.")).toEqual(["{T}", ", Sacrifice this artifact: Add three mana of any one color."]);
+  expect(partsOf("{2}{G}, {T}: Add {C}{C}.")).toEqual(["{2}", "{G}", ", ", "{T}", ": Add ", "{C}", "{C}", "."]);
+  expect(partsOf("Flying")).toEqual(["Flying"]);
+});
+
+test("every_symbol_of_a_rules_text_has_its_picture", () => {
+  for (const symbol of ["T", "Q", "E", "PW", "CHAOS", "TK", "P", "H", "W/U/P", "20", "C", "S", "X"]) expect(symbolOf(symbol) !== undefined).toBe(true);
+  // Each one whole: its parts written in, an SVG from its start to its end.
+  for (const symbol of ["T", "W/P", "G/U/P", "2/W", "U"]) {
+    const svg = decodeURIComponent(symbolOf(symbol)!.slice("data:image/svg+xml,".length));
+    expect([svg.startsWith("<svg xmlns="), svg.endsWith("</svg>"), svg.includes("@")]).toEqual([true, true, false]);
+  }
+  expect(symbolOf("NOPE")).toBe(undefined);
+});
+
+test("a_black_symbol_with_no_round_takes_the_texts_colour", () => {
+  const svg = (symbol: string) => decodeURIComponent(symbolOf(symbol, "#cdd6f4")!.slice("data:image/svg+xml,".length));
+  // {P} and {CHAOS} are black lines alone: on a dark card they would not show.
+  expect([svg("P").includes("#cdd6f4"), svg("CHAOS").includes("#000")]).toEqual([true, false]);
+  // {T} keeps Scryfall's grey round and black arrow.
+  expect([svg("T").includes("#cdd6f4"), svg("T").includes("#0D0F0F")]).toEqual([false, true]);
+});
+
+test("black_lotus_draws_its_tap_symbol_in_its_rules_text", async () => {
+  const props = { name: "Black Lotus", mana: "{0}", type: "Artifact", text: "{T}, Sacrifice this artifact: Add three mana of any one color." };
+  const app = await open("./card.tsx", { width: 480, height: 480, host: { params: { props }, handlers: { "ext.size": "null" } } });
+  await app.waitFor("text:Black Lotus");
+  // The cost's {0} and the rules text's {T} are pictures: the braces never show as text.
+  expect(app.shows("label:{0}")).toBe(true);
+  expect(app.shows("label:{T}")).toBe(true);
+  expect(app.texts().some((text) => text.includes("{T}"))).toBe(false);
+  expect(app.texts().some((text) => text.includes("Sacrifice this artifact"))).toBe(true);
 });
