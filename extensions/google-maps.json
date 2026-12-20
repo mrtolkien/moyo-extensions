@@ -18,6 +18,13 @@
       "changes": [
         "A short link of Google Maps (maps.app.goo.gl) draws its place too: the extension reads where the link leads, and asks for that one host."
       ]
+    },
+    {
+      "name": "1.2",
+      "commit": "7072ff40cdfe294613db2d72848f708695d90bea",
+      "changes": [
+        "A shared place sends only the map's code to the chat's members, never the rest of Google Maps (Moyo 0.105.0)."
+      ]
     }
   ]
 }

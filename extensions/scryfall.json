@@ -18,6 +18,13 @@
       "changes": [
         "The rules text shows Scryfall's symbols in the line, such as the tap symbol of {T}, instead of the letters in braces."
       ]
+    },
+    {
+      "name": "1.2",
+      "commit": "109316208a4dca76c1935ec8b7404b7ba489c32d",
+      "changes": [
+        "A shared card sends only the card's code to the chat's members, never the rest of Scryfall (Moyo 0.105.0)."
+      ]
     }
   ]
 }
