@@ -1,0 +1,16 @@
+{
+  "id": "scryfall",
+  "author": "Tolki",
+  "about": "A Scryfall link to a Magic card shows the card itself in the chat, with its picture, cost and rules text.",
+  "repository": "https://github.com/mrtolkien/moyo-extensions",
+  "folder": "sources/scryfall",
+  "versions": [
+    {
+      "name": "1.0",
+      "commit": "3c8b1bcf87b69ef6a1fd337a28da431dd6cd8d76",
+      "changes": [
+        "The first version in the catalog."
+      ]
+    }
+  ]
+}

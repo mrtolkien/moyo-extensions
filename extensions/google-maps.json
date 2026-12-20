@@ -1,0 +1,16 @@
+{
+  "id": "google-maps",
+  "author": "Tolki",
+  "about": "A Google Maps link to a place shows the place on its map in the chat.",
+  "repository": "https://github.com/mrtolkien/moyo-extensions",
+  "folder": "sources/google-maps",
+  "versions": [
+    {
+      "name": "1.0",
+      "commit": "3c8b1bcf87b69ef6a1fd337a28da431dd6cd8d76",
+      "changes": [
+        "The first version in the catalog."
+      ]
+    }
+  ]
+}
