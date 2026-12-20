@@ -7,6 +7,7 @@
   "versions": [
     { "name": "1.0", "commit": "daaed7cf931e1f0e84c1a8f54b4fa0c229cc5785", "changes": ["The first version in the catalog."] },
     { "name": "1.1", "commit": "626924dc43be68cae48bac4691e656737bd0e454", "changes": ["A game's share button names the chat in use, also after you moved to another chat (Moyo 0.19.1 tells it).", "A board's grid for its icon."] },
-    { "name": "1.2", "commit": "b978359929463214fc84cdb25fddb6b0aa2f431e", "changes": ["A shared board takes the whole width of its card, and of the chat on a phone (from the Moyo after 0.102.2)."] }
+    { "name": "1.2", "commit": "b978359929463214fc84cdb25fddb6b0aa2f431e", "changes": ["A shared board takes the whole width of its card, and of the chat on a phone (from the Moyo after 0.102.2)."] },
+    { "name": "1.3", "commit": "b978359929463214fc84cdb25fddb6b0aa2f431e", "changes": ["A shared board sends only the board's code to the chat's members, never the rest of OGS (Moyo 0.105.0)."] }
   ]
 }
