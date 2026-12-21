@@ -1,6 +1,6 @@
 // Scryfall: it draws a Magic card's link as the card itself, for everyone in the chat. As the person writes a link of
-// scryfall.com, Moyo runs this file hidden (`onLink`): it asks Scryfall's API for the card and its picture, and gives the card
-// that the component `card.tsx` draws. It has no view to open (`"place": "none"`): Moyo shows it on its page of the settings alone.
+// scryfall.com, Moyo runs this file hidden (`onLink`): it asks Scryfall's API for the card, its picture, its printing's prices
+// and its legality, and gives the card that the component `card.tsx` draws. It has no view to open (`"place": "none"`): Moyo shows it on its page of the settings alone.
 import { onLink } from "moyo/kit";
 import { fetchCard } from "./api";
 
