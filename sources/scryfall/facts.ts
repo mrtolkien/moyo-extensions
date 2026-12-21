@@ -42,6 +42,22 @@ export interface Prices {
 /** An amount as Scryfall writes it, `33768.47`, with its thousands apart: `33,768.47`. */
 export const grouped = (amount: string): string => amount.replace(/^\d+/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, ","));
 
+/** Another set that the card was printed in: its name and code, its year, and its lowest price there when Scryfall gives one. */
+export interface Version {
+  set: string;
+  code: string;
+  year?: string;
+  /** As a person reads it: `$6.29`, `from €3.95`, `0.13 tix`. */
+  price?: string;
+}
+
+/** The other sets of a card, newest first: `more` past those carried, and `over` when Scryfall's list went on past its first page. */
+export interface Versions {
+  sets: Version[];
+  more: number;
+  over?: boolean;
+}
+
 /** Each price of a printing, in the order of the view, with its name and its amount as a person reads it. */
 export function priceRows(prices: Prices): { name: string; amount: string }[] {
   const of = (amount: string | undefined, write: (a: string) => string) => (amount ? write(grouped(amount)) : undefined);

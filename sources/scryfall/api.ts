@@ -1,12 +1,12 @@
 // What Scryfall gives of a Magic card, from the address of its page (`https://scryfall.com/card/<set>/<number>/<name>`): its
-// name, its cost, its type, its rules text, its power and toughness, the address of its normal picture, and the printing's
-// set, prices and legality in the main formats. The writer's device asks Scryfall's API as they write: a reader's device
-// asks nothing.
-import { FORMATS, type Format, type Legality, type Prices, type Printing } from "./facts";
+// name, its cost, its type, its rules text, its power and toughness, the address of its normal picture, the printing's set,
+// prices and legality in the main formats, and the other sets that the card was printed in. The writer's device asks
+// Scryfall's API as they write: a reader's device asks nothing.
+import { FORMATS, type Format, grouped, type Legality, type Prices, type Printing, type Version, type Versions } from "./facts";
 
 /**
- * The values that the card's component draws: what Scryfall's API gave, 8 KB at most once written as JSON (a long card is
- * under 2 KB). A card sent by a version before 1.3 has no `printing`, `prices` or `legal`: its component shows the rules text
+ * The values that the card's component draws: what Scryfall's API gave, 8 KB at most once written as JSON (a long card with
+ * eight other sets is under 2 KB). A card sent by a version before 1.3 has no `printing`, `prices`, `legal` or `versions`: its component shows the rules text
  * alone.
  */
 export interface Card {
@@ -22,6 +22,8 @@ export interface Card {
   prices?: Prices;
   /** The card's standing in each format of `FORMATS` that Scryfall names. */
   legal?: Partial<Record<Format, Legality>>;
+  /** The other sets that the card was printed in, from a second request: none when it failed. */
+  versions?: Versions;
 }
 
 /** The set and the collector number that a card's address names, or none for another address of Scryfall's. */
@@ -60,6 +62,8 @@ export type Answer = Face & {
   released_at?: string;
   prices?: { usd?: string | null; usd_foil?: string | null; eur?: string | null; tix?: string | null };
   legalities?: Record<string, string>;
+  /** Scryfall's search for every printing of the card, newest first. */
+  prints_search_uri?: string;
 };
 
 const LEGALITIES: readonly string[] = ["legal", "not_legal", "banned", "restricted"];
@@ -128,13 +132,82 @@ export async function fetchCard(url: string): Promise<{ card: Card; picture?: st
   if (!at) return undefined;
   const answer = await fetch(`https://api.scryfall.com/cards/${at.set}/${encodeURIComponent(at.number)}`, { headers: { Accept: "application/json" } });
   if (!answer.ok) return undefined;
-  const read = cardOfAnswer((await answer.json()) as Answer);
+  const json = (await answer.json()) as Answer;
+  const read = cardOfAnswer(json);
   if (!read) return undefined;
-  if (!read.picture) return { card: read.card };
+  // The picture and the other printings are asked at once: the hidden run has 10 seconds in all.
+  const [picture, versions] = await Promise.all([read.picture ? pictureOf(read.picture) : undefined, versionsOf(json)]);
+  return { card: { ...read.card, ...(versions ? { versions } : {}) }, ...(picture ? { picture } : {}) };
+}
+
+/** The picture at `address` as a `data:` address, or none past 200 KB or when it does not come. */
+async function pictureOf(address: string): Promise<string | undefined> {
   try {
-    const picture = await fetch(read.picture);
+    const picture = await fetch(address);
     const bytes = picture.ok ? await picture.arrayBuffer() : undefined;
-    if (bytes && bytes.byteLength <= MOST_PICTURE) return { card: read.card, picture: `data:image/jpeg;base64,${base64Of(bytes)}` };
+    if (bytes && bytes.byteLength <= MOST_PICTURE) return `data:image/jpeg;base64,${base64Of(bytes)}`;
   } catch {}
-  return { card: read.card };
+  return undefined;
+}
+
+/** The sets that the card was printed in, from Scryfall's list of its printings (`prints_search_uri`), or none when it does not answer. */
+async function versionsOf(answer: Answer): Promise<Versions | undefined> {
+  const search = answer.prints_search_uri;
+  if (!search?.startsWith("https://api.scryfall.com/")) return undefined;
+  try {
+    const found = await fetch(search, { headers: { Accept: "application/json" } });
+    return found.ok ? versionsOfSearch((await found.json()) as PrintsAnswer, answer.set ?? "") : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** One printing in Scryfall's list of a card's printings: the fields that the view "Versions" reads. */
+interface Print {
+  set?: string;
+  set_name?: string;
+  released_at?: string;
+  prices?: { usd?: string | null; eur?: string | null; tix?: string | null };
+}
+
+/** Scryfall's list of a card's printings, newest first: one page of 175 at most, and whether there are more. */
+export interface PrintsAnswer {
+  data?: Print[];
+  has_more?: boolean;
+}
+
+/** The most sets that a card carries: about 70 bytes each, so the props stay far under their 8 KB. */
+export const MOST_VERSIONS = 8;
+
+/**
+ * The sets of a card's printings, newest first, each once, without `own`, the set of the printing that was sent: each with
+ * its name, code and year, and its lowest price in dollars, else in euros, else in tix ("from" when several of its printings
+ * have one). `MOST_VERSIONS` at most; `more` counts the others, and `over` says that Scryfall's list went on past its page.
+ */
+export function versionsOfSearch(answer: PrintsAnswer, own: string): Versions {
+  const sets = new Map<string, Print[]>();
+  for (const print of answer.data ?? []) {
+    if (!print.set || !print.set_name || print.set === own) continue;
+    sets.set(print.set, [...(sets.get(print.set) ?? []), print]);
+  }
+  const all: Version[] = [...sets.entries()].map(([code, prints]) => {
+    const first = prints[0]!;
+    return { set: first.set_name!, code, ...(first.released_at ? { year: first.released_at.slice(0, 4) } : {}), ...priceOfPrints(prints) };
+  });
+  return { sets: all.slice(0, MOST_VERSIONS), more: Math.max(0, all.length - MOST_VERSIONS), ...(answer.has_more ? { over: true } : {}) };
+}
+
+/** The lowest price of a set's printings: in dollars when one has it, else in euros, else in tix; "from" when several have one. */
+function priceOfPrints(prints: Print[]): { price?: string } {
+  for (const [key, write] of [
+    ["usd", (a: string) => `$${a}`],
+    ["eur", (a: string) => `€${a}`],
+    ["tix", (a: string) => `${a} tix`],
+  ] as const) {
+    const amounts = prints.map((p) => p.prices?.[key]).filter((a): a is string => typeof a === "string" && a !== "" && Number.isFinite(Number(a)));
+    if (amounts.length === 0) continue;
+    const lowest = amounts.reduce((a, b) => (Number(b) < Number(a) ? b : a));
+    return { price: `${amounts.length > 1 ? "from " : ""}${write(grouped(lowest))}` };
+  }
+  return {};
 }
