@@ -28,10 +28,10 @@
     },
     {
       "name": "1.3",
-      "commit": "280239949f926db5a04d23cf13833b23f0dc3ff6",
+      "commit": "b3ac136929a237ed0102a271c0bbca6b96d209ba",
       "changes": [
         "Tabs show the card's rules text, the sets it was printed in with their prices on Scryfall that day, or its legality in seven formats.",
-        "The picture stays beside the text at every width; on a phone the name and the tabs go across the card.",
+        "On a phone the card takes the chat's whole width, with its name and its tabs across it.",
         "A card sent by an earlier version shows its rules text alone, as before."
       ]
     }
