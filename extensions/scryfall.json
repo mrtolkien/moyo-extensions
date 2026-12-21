@@ -1,7 +1,7 @@
 {
   "id": "scryfall",
   "author": "Tolki",
-  "about": "A Scryfall link to a Magic card shows the card itself in the chat, with its picture, cost and rules text.",
+  "about": "A Scryfall link to a Magic card shows the card itself in the chat: its picture and rules text, its prices and its legality.",
   "repository": "https://github.com/mrtolkien/moyo-extensions",
   "folder": "sources/scryfall",
   "versions": [
@@ -24,6 +24,15 @@
       "commit": "109316208a4dca76c1935ec8b7404b7ba489c32d",
       "changes": [
         "A shared card sends only the card's code to the chat's members, never the rest of Scryfall (Moyo 0.105.0)."
+      ]
+    },
+    {
+      "name": "1.3",
+      "commit": "a4eda7c413af2f3d3a52a0dbc229f23a0889f5b3",
+      "changes": [
+        "Tabs under the card's name show its rules text, its printing's prices on Scryfall the day it was sent, or its legality in seven formats.",
+        "On a phone, the rules text and the other views go under the card's picture, so that a long card fits.",
+        "A card sent by an earlier version shows its rules text alone, as before."
       ]
     }
   ]
