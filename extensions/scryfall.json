@@ -28,7 +28,7 @@
     },
     {
       "name": "1.3",
-      "commit": "b3ac136929a237ed0102a271c0bbca6b96d209ba",
+      "commit": "80e6bcee1a4b8bae260f51495efe55a68d22877b",
       "changes": [
         "Tabs show the card's rules text, the sets it was printed in with their prices on Scryfall that day, or its legality in seven formats.",
         "On a phone the card takes the chat's whole width, with its name and its tabs across it.",
