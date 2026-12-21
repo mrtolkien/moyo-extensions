@@ -41,6 +41,9 @@ const COLUMN = 184;
 /** Below this width of the column of words (a phone's), the cost goes under the name, and the rules text is a size smaller. */
 const NARROW = 260;
 
+/** How much taller than the views' room "Versions" may be and still be shown whole, in points: two lines of its words. */
+const NEARLY = 48;
+
 /** The tallest card, in points: Moyo draws no taller one. */
 const TALLEST = 480;
 
@@ -347,7 +350,9 @@ function ScryfallCard(props: { card: Card }) {
   const room = () => {
     const beside = picture ? (phone() ? picH() : picH() - top() - 8) : 0;
     const wanted = Math.max(heights.oracle(), heights.legality(), head(), beside);
-    return Math.min(wanted, TALLEST - 24 - top() - 8);
+    // "Versions" a line or two taller than that is shown whole: a scroll for its last line alone cut the day of the prices.
+    const whole = heights.versions();
+    return Math.min(whole > wanted && whole <= wanted + NEARLY ? whole : wanted, TALLEST - 24 - top() - 8);
   };
   const measured = () => top() > 0 && heights.oracle() > 0;
   const holder = (v: CardView, view: () => JSX.Element) => (
