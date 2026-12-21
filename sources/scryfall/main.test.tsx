@@ -5,7 +5,7 @@
 // answers of 2026-12-19 and 2026-12-21, cut to the fields that the card reads.
 import { expect, open, test } from "nsh/test";
 import { type Answer, type Card, cardOfAddress, cardOfAnswer, factsOfAnswer, MOST_VERSIONS, type PrintsAnswer, rulesOf, versionsOfSearch } from "./api";
-import { partsOf, pictureWidth, viewsOf } from "./card";
+import { partsOf, phoneCard, pictureWidth, viewsOf } from "./card";
 import { dayWords, grouped, priceRows, printingLine } from "./facts";
 import { symbolOf } from "./symbols";
 
@@ -281,9 +281,11 @@ test("a_card_with_its_sets_stays_far_under_the_8_kb_of_props", () => {
   expect([card.versions.sets.length, card.versions.more, JSON.stringify(card).length < 8 * 1024]).toEqual([MOST_VERSIONS, 175 - MOST_VERSIONS, true]);
 });
 
-test("a_narrow_card_takes_a_smaller_picture_and_keeps_its_words_on_the_right", () => {
-  // 300 points, a phone's: the words keep 184 points beside an 80-point picture. 454, a computer's: the full picture.
-  expect([pictureWidth(300), pictureWidth(380), pictureWidth(454), pictureWidth(600)]).toEqual([80, 144, 144, 144]);
+test("a_phones_card_takes_a_smaller_picture_and_keeps_its_words_on_the_right", () => {
+  // A phone's card: 302 points in a chat of a phone of 375, 329 of an iPhone of 402, 357 of one of 430. The words keep 190 points
+  // beside a picture of 80 to 110 points. 478, a computer's card: the full picture.
+  expect([pictureWidth(302), pictureWidth(329), pictureWidth(357), pictureWidth(399), pictureWidth(400), pictureWidth(478)]).toEqual([80, 103, 110, 110, 144, 144]);
+  expect([phoneCard(329), phoneCard(399), phoneCard(400), phoneCard(478), phoneCard(0)]).toEqual([true, true, false, false, false]);
 });
 
 /** The component's card of `props`, on a stand-in host that keeps each height that it asks for. */
@@ -298,16 +300,19 @@ async function componentOf(props: unknown, width = 480) {
   return { app, sizes };
 }
 
-for (const width of [300, 454]) {
+for (const width of [302, 329, 478]) {
   test(`the_tabs_show_the_versions_and_the_legality_in_the_cards_own_room_${width}`, async () => {
     const { app, sizes } = await componentOf(lotusCard(), width);
     await app.waitFor("text:Black Lotus");
-    // The name and the tabs are right of the picture, at every width.
+    // The view's words are right of the picture, at every width. The name and the tabs are too on a computer; on a phone they
+    // go across the card, over the picture, and no tab's word is cut.
     const picture = pictureWidth(width);
+    await app.waitUntil(() => app.layout("text:Artifact")!.x > 12 + picture);
     for (const text of ["text:Black Lotus", "text:Oracle", "text:Versions", "text:Legality"]) {
       const at = app.layout(text)!;
-      expect([at.x > 12 + picture, at.x + at.width <= width - 12, at.clipped]).toEqual([true, true, false]);
+      expect([phoneCard(width) ? at.x >= 12 : at.x > 12 + picture, at.x + at.width <= width - 12, at.clipped]).toEqual([true, true, false]);
     }
+    if (phoneCard(width)) expect(app.layout("text:Legality")!.y < app.layout("text:Artifact")!.y).toBe(true);
     // "Oracle" first: the type and the rules text, and the other views hidden.
     expect([app.shows("text:Artifact"), app.texts().some((text) => text.includes("Sacrifice this artifact"))]).toEqual([true, true]);
     expect(app.shows("text:Limited Edition Alpha")).toBe(false);
@@ -340,9 +345,9 @@ for (const width of [300, 454]) {
 }
 
 test("a_long_rules_text_on_a_phone_stays_within_the_card_and_scrolls", async () => {
-  // Atraxa's rules text, in a column of 184 points, with a longer text still: the card stops at 480 points.
+  // Atraxa's rules text, in a phone's column beside the picture, with a longer text still: the card stops at 480 points.
   const long = { ...cardOfAnswer(ATRAXA as Answer, "2026-12-21")!.card, text: `${rulesOf(ATRAXA.oracle_text)}\n${rulesOf(ATRAXA.oracle_text)}` };
-  const { app, sizes } = await componentOf(long, 300);
+  const { app, sizes } = await componentOf(long, 302);
   await app.waitFor("text:7/7");
   await app.wait(50);
   expect(sizes.at(-1)! <= 480).toBe(true);

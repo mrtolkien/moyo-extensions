@@ -7,7 +7,9 @@
 // - "Versions": the printing that was sent (its set, number, rarity and year) with its prices on Scryfall the day that it was
 //   sent, then the other sets that the card was printed in, newest first, each with its lowest price;
 // - "Legality": its standing in the seven main formats, each with a mark and a word, never by its colour alone.
-// A narrow card (a phone's) takes a smaller picture, so that the words keep a column of 184 points beside it. The views lie in
+// A phone's card (under 400 points) has its name and its tabs across its whole width, then a smaller picture with the view on
+// its right: three tabs do not fit the column beside a picture there ("Legality" was cut in a chat on an iPhone, 2026-12-21),
+// and across the card each is wide enough for the system's control and for a finger. The views lie in
 // one place, each in the same room: as tall as the tallest of the rules text, the legality and the head of "Versions", so the
 // card never jumps as a tab changes, and 480 points at most for the card. A view taller than its room (the list of sets, a
 // very long rules text) scrolls in it, its foot faded so that the rest shows there is more. The tabs are the
@@ -25,8 +27,13 @@ import { symbolOf } from "./symbols";
 /** The picture's largest size, in points: a Magic card's shape, 63 by 88 millimetres. */
 const PICTURE = { width: 144, height: 200 };
 
-/** The narrowest picture: a phone's card of 300 points keeps 184 points for its words beside it. */
+/** The narrowest picture, and the widest of a phone's card, which keeps `PHONE_COLUMN` points for its words beside it. */
 const SMALLEST_PICTURE = 80;
+const PHONE_PICTURE = 110;
+const PHONE_COLUMN = 190;
+
+/** Under this width a card is a phone's: in a chat of an iPhone of 402 points it is 329 points wide, and 480 on a computer. */
+const PHONE = 400;
 
 /** The narrowest column of words beside the picture, room for the three tabs: the picture shrinks, down to `SMALLEST_PICTURE`, to leave it. */
 const COLUMN = 184;
@@ -49,8 +56,17 @@ const VIEW_WORDS: Record<CardView, string> = { oracle: "Oracle", versions: "Vers
 export const viewsOf = (c: Card): CardView[] =>
   VIEWS.filter((v) => v === "oracle" || (v === "versions" ? !!(c.printing || c.prices || c.versions?.sets.length) : !!c.legal && Object.keys(c.legal).length > 0));
 
-/** The picture's width for a card `width` points wide: as large as it can be while the words keep `COLUMN` points. */
-export const pictureWidth = (width: number): number => Math.max(SMALLEST_PICTURE, Math.min(PICTURE.width, Math.floor(width - 24 - 12 - COLUMN)));
+/** Whether a card `width` points wide is a phone's: its name and tabs go across it, over the picture and the view. */
+export const phoneCard = (width: number): boolean => width > 0 && width < PHONE;
+
+/**
+ * The picture's width for a card `width` points wide: as large as it can be while the words keep `COLUMN` points beside it,
+ * and in a phone's card `PHONE_COLUMN` points, up to `PHONE_PICTURE`.
+ */
+export const pictureWidth = (width: number): number =>
+  phoneCard(width)
+    ? Math.max(SMALLEST_PICTURE, Math.min(PHONE_PICTURE, Math.floor(width - 24 - 12 - PHONE_COLUMN)))
+    : Math.max(SMALLEST_PICTURE, Math.min(PICTURE.width, Math.floor(width - 24 - 12 - COLUMN)));
 
 /** The symbols of a cost, `{1}{U}{U}{U}`, each its own picture; a symbol that Scryfall's list lacks stays as written. */
 function Cost(props: { mana: string }) {
@@ -139,8 +155,12 @@ function SetRow(props: { version: Version; narrow: boolean }) {
   );
 }
 
-/** The sets that "Versions" always shows whole, under the printing that was sent: the card's room is made for them. */
-const SETS_SEEN = 3;
+/**
+ * The sets that "Versions" always shows whole, under the printing that was sent: the card's room is made for them. One in a
+ * narrow column, where a set takes two lines: three made a phone's card 80 points taller than its legality needs, an empty
+ * band under a short rules text (Black Lotus in a chat on an iPhone, 2026-12-21).
+ */
+const SETS_SEEN = { wide: 3, narrow: 1 };
 
 /**
  * "Versions": the printing that was sent, with its prices on one line, then the other sets of the card, newest first, and the
@@ -158,6 +178,7 @@ function Versions(props: { card: Card; narrow: boolean; onHead: (height: number)
   };
   const priced = () => !!props.card.prices && (amounts().length > 0 || sets().some((v) => !!v.price));
   const row = (v: Version) => <SetRow version={v} narrow={props.narrow} />;
+  const seen = () => (props.narrow ? SETS_SEEN.narrow : SETS_SEEN.wide);
   return (
     <View style={{ gap: props.narrow ? 6 : 3 }}>
       <View onLayout={(e) => props.onHead(e.bounds.size.height)} style={{ gap: props.narrow ? 6 : 3 }}>
@@ -178,11 +199,11 @@ function Versions(props: { card: Card; narrow: boolean; onHead: (height: number)
           {() => <Text style={[L.ui("under"), { color: L.c().inkQuiet }]}>Scryfall knows no other set with this card.</Text>}
         </If>
         <If when={sets().length > 0}>{() => <Text style={[L.ui("under", "700"), { color: L.c().inkQuiet }]}>Also printed in</Text>}</If>
-        <Each of={sets().slice(0, SETS_SEEN)} key={(v) => v.code}>
+        <Each of={sets().slice(0, seen())} key={(v) => v.code}>
           {(v) => row(v())}
         </Each>
       </View>
-      <Each of={sets().slice(SETS_SEEN)} key={(v) => v.code}>
+      <Each of={sets().slice(seen())} key={(v) => v.code}>
         {(v) => row(v())}
       </Each>
       <If when={rest()}>{(words) => <Text style={[L.ui("under"), { color: L.c().inkQuiet }]}>{words()}</Text>}</If>
@@ -305,6 +326,7 @@ function ScryfallCard(props: { card: Card }) {
   const top = signal(0);
   const heights = { oracle: signal(0), versions: signal(0), legality: signal(0) };
   const head = signal(0);
+  const phone = () => phoneCard(width());
   const picW = () => (width() > 0 ? pictureWidth(width()) : PICTURE.width);
   const picH = () => Math.round((picW() * PICTURE.height) / PICTURE.width);
   const narrow = () => column() > 0 && column() < NARROW;
@@ -313,7 +335,8 @@ function ScryfallCard(props: { card: Card }) {
    * "Versions", and as the picture beside them; never past a card of `TALLEST` points. A view taller than its room scrolls.
    */
   const room = () => {
-    const wanted = Math.max(heights.oracle(), heights.legality(), head(), picture ? picH() - top() - 8 : 0);
+    const beside = picture ? (phone() ? picH() : picH() - top() - 8) : 0;
+    const wanted = Math.max(heights.oracle(), heights.legality(), head(), beside);
     return Math.min(wanted, TALLEST - 24 - top() - 8);
   };
   const measured = () => top() > 0 && heights.oracle() > 0;
@@ -327,6 +350,18 @@ function ScryfallCard(props: { card: Card }) {
       <View onLayout={(e) => heights[v].set(e.bounds.size.height)}>{view()}</View>
     </Scroll>
   );
+  /** The name with its cost, and the tabs: over the views on a computer, across the whole card on a phone. */
+  const headOf = () => (
+    <View onLayout={(e) => top.set(e.bounds.size.height)} style={{ gap: 8 }}>
+      <View style={{ flexDirection: narrow() && !phone() ? "column" : "row", alignItems: "flex-start", gap: narrow() && !phone() ? 4 : 8 }}>
+        <Text style={[L.ui("size", "700"), { color: L.c().ink, flex: narrow() && !phone() ? undefined : 1 }]}>{c.name}</Text>
+        <Cost mana={c.mana ?? ""} />
+      </View>
+      <If when={views.length > 1}>
+        {() => <ViewTabs views={views} shown={shown()} onPick={(v) => shown.set(v)} width={phone() ? width() - 24 : column()} narrow={narrow() && !phone()} />}
+      </If>
+    </View>
+  );
   return (
     // The engine stretches its first view to the frame: the one inside it has the height of what it holds.
     <View>
@@ -335,23 +370,20 @@ function ScryfallCard(props: { card: Card }) {
           width.set(e.bounds.size.width);
           cardHeight(e.bounds.size.height);
         }}
-        style={{ flexDirection: "row", gap: 12, padding: 12, minHeight: picture ? picH() + 24 : undefined }}
+        style={{ gap: 8, padding: 12 }}
       >
-        <If when={picture}>
-          {(src) => <Image src={src()} fadeDuration={0} accessibilityElementsHidden style={{ width: picW(), height: picH(), borderRadius: picW() < PICTURE.width ? 5 : 7, alignSelf: "flex-start", objectFit: "cover" }} />}
-        </If>
-        <View onLayout={(e) => column.set(e.bounds.size.width)} style={{ flex: 1, minWidth: 0, gap: 8 }}>
-          <View onLayout={(e) => top.set(e.bounds.size.height)} style={{ gap: 8 }}>
-            <View style={{ flexDirection: narrow() ? "column" : "row", alignItems: "flex-start", gap: narrow() ? 4 : 8 }}>
-              <Text style={[L.ui("size", "700"), { color: L.c().ink, flex: narrow() ? undefined : 1 }]}>{c.name}</Text>
-              <Cost mana={c.mana ?? ""} />
+        <If when={phone()}>{() => headOf()}</If>
+        <View style={{ flexDirection: "row", gap: 12, minHeight: picture ? picH() : undefined }}>
+          <If when={picture}>
+            {(src) => <Image src={src()} fadeDuration={0} accessibilityElementsHidden style={{ width: picW(), height: picH(), borderRadius: picW() < PICTURE.width ? 5 : 7, alignSelf: "flex-start", objectFit: "cover" }} />}
+          </If>
+          <View onLayout={(e) => column.set(e.bounds.size.width)} style={{ flex: 1, minWidth: 0, gap: 8 }}>
+            <If when={!phone()}>{() => headOf()}</If>
+            <View style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)" }}>
+              {holder("oracle", () => <Oracle card={c} narrow={narrow()} />)}
+              <If when={views.includes("versions")}>{() => holder("versions", () => <Versions card={c} narrow={narrow()} onHead={head.set} />)}</If>
+              <If when={views.includes("legality")}>{() => holder("legality", () => <Legalities card={c} roomy={column() === 0 || column() >= ROOMY} />)}</If>
             </View>
-            <If when={views.length > 1}>{() => <ViewTabs views={views} shown={shown()} onPick={(v) => shown.set(v)} width={column()} narrow={narrow()} />}</If>
-          </View>
-          <View style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)" }}>
-            {holder("oracle", () => <Oracle card={c} narrow={narrow()} />)}
-            <If when={views.includes("versions")}>{() => holder("versions", () => <Versions card={c} narrow={narrow()} onHead={head.set} />)}</If>
-            <If when={views.includes("legality")}>{() => holder("legality", () => <Legalities card={c} roomy={column() === 0 || column() >= ROOMY} />)}</If>
           </View>
         </View>
       </View>
