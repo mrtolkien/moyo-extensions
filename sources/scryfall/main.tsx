@@ -15,5 +15,8 @@ onLink(async (link) => {
     colour: "secondary",
     component: "card",
     props: { ...card },
+    // The card takes the chat's whole width on a phone (the human, 2026-12-21: "This should be a full width component on
+    // mobile"), under the portrait too. A Moyo before `fullWidth` leaves it out.
+    fullWidth: true,
   };
 });

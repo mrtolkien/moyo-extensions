@@ -289,12 +289,12 @@ test("a_phones_card_takes_a_smaller_picture_and_keeps_its_words_on_the_right", (
 });
 
 /** The component's card of `props`, on a stand-in host that keeps each height that it asks for. */
-async function componentOf(props: unknown, width = 480) {
+async function componentOf(props: unknown, width = 480, look?: { touch: boolean }) {
   const sizes: number[] = [];
   const app = await open("./card.tsx", {
     width,
     height: 600,
-    host: { params: { props, picture: "data:image/jpeg;base64,SlBFRw==" }, handlers: { "ext.size": (data: unknown) => (sizes.push((JSON.parse(String(data)) as { height: number }).height), "null") } },
+    host: { params: { props, picture: "data:image/jpeg;base64,SlBFRw==", ...(look ? { look } : {}) }, handlers: { "ext.size": (data: unknown) => (sizes.push((JSON.parse(String(data)) as { height: number }).height), "null") } },
   });
   await app.waitUntil(() => sizes.length > 0);
   return { app, sizes };
@@ -370,4 +370,18 @@ test("a_printing_with_no_price_and_no_other_set_says_so_in_its_view", async () =
   await app.press("text:Versions");
   await app.waitFor("text:Scryfall gives no price for this printing.");
   expect([app.shows("text:Iconic Masters"), app.shows("text:Scryfall knows no other set with this card."), app.shows("text:Also printed in")]).toEqual([true, true, false]);
+});
+
+test("under_a_finger_the_tabs_are_32_points_thick_and_take_a_press_over_44", async () => {
+  const { app } = await componentOf(lotusCard(), 377, { touch: true });
+  await app.waitFor("text:Black Lotus");
+  const tabs = app.layout("label:The card's views")!;
+  expect(tabs.height).toBe(32);
+  // A finger 5 points over the track picks "Versions"; 5 points under it, "Legality".
+  const versions = app.layout("text:Versions")!;
+  await app.press("text:Versions", { position: { x: 8, y: tabs.y - 5 - versions.y } });
+  await app.waitFor("text:Limited Edition Alpha");
+  const legality = app.layout("text:Legality")!;
+  await app.press("text:Legality", { position: { x: 8, y: tabs.y + tabs.height + 5 - legality.y } });
+  await app.waitFor("label:Legacy: banned");
 });

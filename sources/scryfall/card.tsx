@@ -261,8 +261,17 @@ const LETTER_POINTS = 6.8;
 const SEGMENT_PAD = 12;
 
 /**
+ * How thick the drawn tabs are under a finger, in points: the iPhone's own segmented control is 32 (the human, 2026-12-21, of a
+ * track of 44: "make the segmented control less thick"). A press still counts over the smallest height a finger is given,
+ * 44 points on an iPhone and 48 on Android ("Make it the minimum touch target height"): each tab takes presses that far
+ * above and below the track, where nothing else is pressed.
+ */
+const TRACK = 32;
+const fingerHeight = (): number => (platform.os === "android" ? 48 : 44);
+
+/**
  * The tabs over the views, as wide as the column: the system's segmented control on an iPhone, when every label fits its
- * segment; else NSH's `Tabs` drawn as one, a track with a pill on the view shown, a finger's height under a finger.
+ * segment; else NSH's `Tabs` drawn as one, a track with a pill on the view shown, `TRACK` points thick under a finger.
  */
 function ViewTabs(props: { views: CardView[]; shown: CardView; onPick: (view: CardView) => void; width: number; narrow: boolean }) {
   const L = look();
@@ -277,8 +286,8 @@ function ViewTabs(props: { views: CardView[]; shown: CardView; onPick: (view: Ca
     <Tabs
       accessibilityLabel="The card's views"
       orientation="horizontal"
-      style={{ flexDirection: "row", padding: 2, gap: 2, borderRadius: 10, backgroundColor: alpha(L.c().ink, 0.07) }}
-      indicatorStyle={{ top: 2, bottom: 2, borderRadius: 8, backgroundColor: alpha(L.c().accent, 0.2), borderWidth: 1, borderColor: alpha(L.c().accent, 0.55) }}
+      style={{ flexDirection: "row", padding: 2, gap: 2, borderRadius: 9, backgroundColor: alpha(L.c().ink, 0.07) }}
+      indicatorStyle={{ top: 2, bottom: 2, borderRadius: 7, backgroundColor: alpha(L.c().accent, 0.2), borderWidth: 1, borderColor: alpha(L.c().accent, 0.55) }}
     >
       <Each of={props.views} key={(v) => v}>
         {(v) => {
@@ -288,7 +297,8 @@ function ViewTabs(props: { views: CardView[]; shown: CardView; onPick: (view: Ca
               selected={on()}
               onPress={() => props.onPick(v())}
               hoverStyle={on() ? undefined : { backgroundColor: alpha(L.c().ink, HOVER) }}
-              style={{ flexGrow: 1, flexBasis: "auto", minHeight: L.finger ? 40 : 26, paddingHorizontal: props.narrow ? 4 : 8, borderRadius: 8, alignItems: "center", justifyContent: "center", cursor: "pointer" }}
+              hitSlop={L.finger ? { top: (fingerHeight() - TRACK) / 2, bottom: (fingerHeight() - TRACK) / 2 } : undefined}
+              style={{ flexGrow: 1, flexBasis: "auto", minHeight: L.finger ? TRACK - 4 : 26, paddingHorizontal: props.narrow ? 4 : 8, borderRadius: 7, alignItems: "center", justifyContent: "center", cursor: "pointer" }}
             >
               <Text style={[label(), { color: on() ? L.c().ink : L.c().inkQuiet, numberOfLines: 1 }]}>{VIEW_WORDS[v()]}</Text>
             </Tab>
