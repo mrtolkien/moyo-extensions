@@ -44,6 +44,13 @@ const NARROW = 260;
 /** How much taller than the views' room "Versions" may be and still be shown whole, in points: two lines of its words. */
 const NEARLY = 48;
 
+/**
+ * The foot of a view that scrolls fades over 28 points, so that the rest shows there is more. The catalog builds with the
+ * types of NSH 0.9.0, which do not name `fadingEdgeLength` yet; the app's NSH draws it. Written plainly once the catalog
+ * builds with NSH 0.10.
+ */
+const FADE: object = { fadingEdgeLength: { end: 28 } };
+
 /** The tallest card, in points: Moyo draws no taller one. */
 const TALLEST = 480;
 
@@ -359,7 +366,7 @@ function ScryfallCard(props: { card: Card }) {
     // Each view in the one cell of a grid, in its own scroll of the views' room: the hidden ones are not seen, pressed or read.
     <Scroll
       accessibilityElementsHidden={shown() !== v}
-      fadingEdgeLength={{ end: 28 }}
+      {...FADE}
       style={{ gridRow: "1", gridColumn: "1", height: measured() ? room() : undefined, visibility: shown() === v ? "visible" : "hidden" }}
     >
       <View onLayout={(e) => heights[v].set(e.bounds.size.height)}>{view()}</View>
