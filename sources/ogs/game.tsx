@@ -12,7 +12,7 @@ import { fetchMoves, type Game, keepMoves, keptGame } from "./api";
 import { boardProps, ratioOf } from "./card";
 import { type At, legal, type Mark, type Move, movesOfLetters, other, replay, type Stone } from "./go";
 import { GoBoard, stillOf } from "./goban";
-import { BUTTON, Chip, Glass, Group, Line, sideIn } from "./parts";
+import { BUTTON, Chip, Glass, Group, Line, type Shape, sideIn } from "./parts";
 import { emptyStudy, loadStudy, saveStudy, type Study } from "./study";
 import { endOf, keyOf, layout, movesOf, nextOf, playAt, settle, type Spot, type Tree, treeHeight } from "./tree";
 import { TreeView } from "./treeview";
@@ -20,13 +20,13 @@ import { TreeView } from "./treeview";
 /** What a press on the board puts: a stone of a variation, or a mark. */
 export type Tool = "play" | "triangle" | "square" | "circle" | "cross" | "label";
 
-const TOOLS: { tool: Tool; name: string; glyph: string }[] = [
-  { tool: "play", name: "Play stones", glyph: "●" },
-  { tool: "triangle", name: "Triangle", glyph: "△" },
-  { tool: "square", name: "Square", glyph: "□" },
-  { tool: "circle", name: "Circle", glyph: "○" },
-  { tool: "cross", name: "Cross", glyph: "✕" },
-  { tool: "label", name: "Letter", glyph: "A" },
+const TOOLS: { tool: Tool; name: string; shape: Shape }[] = [
+  { tool: "play", name: "Play stones", shape: "stone" },
+  { tool: "triangle", name: "Triangle", shape: "triangle" },
+  { tool: "square", name: "Square", shape: "square" },
+  { tool: "circle", name: "Circle", shape: "circle" },
+  { tool: "cross", name: "Cross", shape: "cross" },
+  { tool: "label", name: "Letter", shape: "letter" },
 ];
 
 /** The marks after a press with `tool` at `at`: the same mark there goes, another takes its place. A letter takes the next free. */
@@ -199,7 +199,7 @@ function GamePane(props: { id: number }) {
               </View>
               <Group>
                 <Each of={TOOLS} key={(t) => t.tool}>
-                  {(t) => <Glass bare wide={toolSide()} text={t().glyph} name={t().name} lit={tool() === t().tool} onPress={() => tool.set(t().tool)} />}
+                  {(t) => <Glass bare wide={toolSide()} shape={t().shape} name={t().name} lit={tool() === t().tool} onPress={() => tool.set(t().tool)} />}
                 </Each>
               </Group>
               <View style={{ flexDirection: "row", gap: 6 }}>

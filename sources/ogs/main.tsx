@@ -72,7 +72,7 @@ const AT_ONCE = 3;
 export function tilesOf(width: number): { across: number; side: number } {
   const room = Math.max(0, width - PAD * 2);
   const across = Math.max(1, Math.min(4, Math.floor((room + GAP) / (NARROWEST + GAP))));
-  return { across, side: Math.floor((room - GAP * (across - 1)) / across) };
+  return { across, side: Math.max(NARROWEST / 2, Math.floor((room - GAP * (across - 1)) / across)) };
 }
 
 function GameTile(props: { game: Game; now: number; side: number }) {
@@ -219,7 +219,9 @@ function Games() {
   onRefresh(refresh);
   void refresh();
 
+  // The root is a view of its own, there from the first frame, whatever the answers that the `If`s under it wait for.
   return (
+    <View style={{ flex: 1 }}>
     <If when={me() !== undefined}>
       <If
         when={me()}
@@ -234,7 +236,7 @@ function Games() {
         }
       >
         {(who) => (
-          <Scroll style={{ flex: 1 }} contentStyle={{ padding: PAD, gap: 12 }} onLayout={(e) => width.set(e.bounds.size.width)}>
+          <Scroll style={{ flex: 1 }} contentStyle={{ padding: PAD, gap: 12 }} onLayout={(e) => (e.bounds.size.width > 0 ? width.set(e.bounds.size.width) : undefined)}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={[L.title("size", "700"), { color: L.c().ink, numberOfLines: 1 }]}>{`Your games · ${games().length}`}</Text>
@@ -274,6 +276,7 @@ function Games() {
         )}
       </If>
     </If>
+    </View>
   );
 }
 
