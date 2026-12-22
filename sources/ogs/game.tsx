@@ -1,5 +1,6 @@
-// A game of OGS in a pane of its own: who played and how it ended, the board at a move, a bar to go through the moves, the
-// tree of the moves with the variations that the person played, the marks of OGS's own tools, and a note at a move, all
+// A game of OGS in a pane of its own: who played, the move shown and how it ended, the board at that move, one row of
+// buttons (the arrows at its sides, OGS's own tools between them), the tree of the moves with the variations that the
+// person played, and a note at a move, all
 // kept with the game on every device of theirs (`study.ts`). A stone played on the board starts a variation, or goes on
 // with the one shown. The left and right arrows step through the moves, as on OGS. The main button shares the board at
 // the place shown, with its tree, in the chat in use; the button beside it asks which chat. The card carries a still
@@ -11,7 +12,7 @@ import { fetchMoves, type Game, keepMoves, keptGame } from "./api";
 import { boardProps, ratioOf } from "./card";
 import { type At, legal, type Mark, type Move, movesOfLetters, other, replay, type Stone } from "./go";
 import { GoBoard, stillOf } from "./goban";
-import { Chip, Glass, Group, Line } from "./parts";
+import { BUTTON, Chip, Glass, Group, Line, sideIn } from "./parts";
 import { emptyStudy, loadStudy, saveStudy, type Study } from "./study";
 import { endOf, keyOf, layout, movesOf, nextOf, playAt, settle, type Spot, type Tree, treeHeight } from "./tree";
 import { TreeView } from "./treeview";
@@ -43,10 +44,10 @@ export function marked(marks: readonly Mark[], tool: Exclude<Tool, "play">, at: 
 
 /**
  * What the pane shows beside the board, in points of height, but for the tree, whose height follows its rows: the players'
- * row, the bar, the tools, the note and the share buttons, with their gaps. The board takes what is left of the pane's height, `BOARD_LEAST` at least, so that
+ * row, the row of buttons, the note and the share buttons, with their gaps. The board takes what is left of the pane's height, `BOARD_LEAST` at least, so that
  * the share buttons are in view with no scroll on a desktop's pane.
  */
-const UNDER = 346;
+const UNDER = 290;
 const BOARD_LEAST = 240;
 
 function GamePane(props: { id: number }) {
@@ -58,7 +59,10 @@ function GamePane(props: { id: number }) {
   const study = signal<Study>(emptyStudy());
   const said = signal<string | undefined>(undefined);
   let width = 0;
-  let bar = 0;
+  /** The width of the row of buttons, once laid out: the tools between the arrows take what the arrows leave. */
+  const row = signal(0);
+  const ARROWS = 4 * BUTTON + 2 * 6 + 2 * 6;
+  const toolSide = () => (row() > 0 ? sideIn(row() - ARROWS, TOOLS.length) : BUTTON);
   /** The pane's height, once laid out: the board is no larger than what leaves the rows under it in view. */
   const room = signal(0);
 
@@ -171,6 +175,7 @@ function GamePane(props: { id: number }) {
             <View accessibilityLabel={`You against ${g().opponent}, ${g().rank} · ${g().result}`} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
               <Chip text={`${g().colour === "b" ? "●" : "○"} You`} bold />
               <Chip text={`${g().colour === "b" ? "○" : "●"} ${g().opponent} · ${g().rank}`} />
+              <Chip text={`Move ${at().move} of ${end()}`} />
               <View style={{ flex: 1 }} />
               <Chip text={g().result} colour={g().won ? L.c().success : L.c().danger} bold />
             </View>
@@ -186,26 +191,21 @@ function GamePane(props: { id: number }) {
             >
               <GoBoard position={shown()} marks={marks()} name={`The board at move ${at().move}`} />
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Glass text="«" name="The first move" onPress={() => go({ line: at().line, move: 0 })} />
-              <Glass text="‹" name="The move before" onPress={() => step(-1)} />
-              <View style={{ flex: 1, gap: 6, paddingHorizontal: 6 }}>
-                <Line text={`Move ${at().move} of ${end()}`} bold center lines={1} />
-                <View
-                  accessibilityLabel="Where the move shown is in the game"
-                  onLayout={(e) => {
-                    bar = e.bounds.size.width;
-                  }}
-                  onPress={(e: { position: { x: number } }) => (bar > 0 ? go({ line: at().line, move: (e.position.x / bar) * end() }) : undefined)}
-                  style={{ height: 14, justifyContent: "center" }}
-                >
-                  <View style={{ height: 5, borderRadius: 3, backgroundColor: L.c().hairline, overflow: "hidden" }}>
-                    <View style={{ height: 5, width: `${end() ? (100 * at().move) / end() : 0}%`, backgroundColor: L.c().accent }} />
-                  </View>
-                </View>
+            {/* One row of buttons under the board: the arrows at its sides, the tools between them. */}
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 }} onLayout={(e) => row.set(e.bounds.size.width)}>
+              <View style={{ flexDirection: "row", gap: 6 }}>
+                <Glass text="«" name="The first move" onPress={() => go({ line: at().line, move: 0 })} />
+                <Glass text="‹" name="The move before" onPress={() => step(-1)} />
               </View>
-              <Glass text="›" name="The move after" onPress={() => step(1)} />
-              <Glass text="»" name="The last move" onPress={() => go({ line: at().line, move: end() })} />
+              <Group>
+                <Each of={TOOLS} key={(t) => t.tool}>
+                  {(t) => <Glass bare wide={toolSide()} text={t().glyph} name={t().name} lit={tool() === t().tool} onPress={() => tool.set(t().tool)} />}
+                </Each>
+              </Group>
+              <View style={{ flexDirection: "row", gap: 6 }}>
+                <Glass text="›" name="The move after" onPress={() => step(1)} />
+                <Glass text="»" name="The last move" onPress={() => go({ line: at().line, move: end() })} />
+              </View>
             </View>
             <View style={{ borderRadius: 12, borderWidth: 1, borderColor: L.c().hairline, backgroundColor: L.c().well, paddingHorizontal: 6 }}>
               <TreeView tree={tree()} spot={at()} onGo={go} />
@@ -221,13 +221,6 @@ function GamePane(props: { id: number }) {
                 </Each>
               </View>
             </If>
-            <View style={{ alignSelf: "center" }}>
-              <Group>
-                <Each of={TOOLS} key={(t) => t.tool}>
-                  {(t) => <Glass bare text={t().glyph} name={t().name} lit={tool() === t().tool} onPress={() => tool.set(t().tool)} />}
-                </Each>
-              </Group>
-            </View>
             <Input
               accessibilityLabel={`Note at move ${at().move}`}
               placeholder={`A note at move ${at().move}`}
