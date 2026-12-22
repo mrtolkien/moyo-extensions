@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "youtube-playlist",
-  "name": "YouTube playlist",
+  "name": "YT Playlist",
   "icon": "play",
   "code": "typescript",
   "place": "right",
