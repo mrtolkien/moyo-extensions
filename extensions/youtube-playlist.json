@@ -20,6 +20,13 @@
         "\"New playlist\" is now the first row of the picker.",
         "The switch of a chat follows your answer to Moyo's question when you come back to the pane, and says what it waits for."
       ]
+    },
+    {
+      "name": "1.2",
+      "commit": "fd850a63dac9868d8b35cd2aab2d8be3f0cf4ab9",
+      "changes": [
+        "It is now called YT Playlist, a name that fits its tab on a phone."
+      ]
     }
   ]
 }
