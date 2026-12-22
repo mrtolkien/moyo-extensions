@@ -113,3 +113,19 @@ test("share_puts_the_board_card_with_its_still_and_props_in_the_draft", async ()
   expect(card.picture).toBe(undefined);
   expect(JSON.stringify(card.props).length).toBeLessThan(8 * 1024);
 });
+
+test("the_bar_and_its_ends_go_through_the_game", async () => {
+  const { game } = await import("./host.fixture");
+  const h = host({ records: { "games/93251400": game(0, GAME) } });
+  const app = await open("./game.tsx", { width: 500, height: 1000, host: { ...h, params: { view: "game", props: { game: 93251400 } } }, network: {} });
+  await app.waitFor("text:Move 86 of 86");
+  await app.press("label:The first move");
+  await app.waitFor("text:Move 0 of 86");
+  await app.press("label:The move after");
+  await app.waitFor("text:Move 1 of 86");
+  await app.press("label:The last move");
+  await app.waitFor("text:Move 86 of 86");
+  // A press at the bar's middle shows the game's middle.
+  await app.press("label:Where the move shown is in the game");
+  await app.waitFor("text:Move 43 of 86");
+});

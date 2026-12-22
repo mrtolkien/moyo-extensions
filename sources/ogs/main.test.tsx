@@ -3,6 +3,7 @@
 // `just extension-kit extensions/ogs`: `nsh test main.test.tsx`.
 import { expect, open, test } from "nsh/test";
 import { game, host } from "./host.fixture";
+import { tilesOf } from "./main";
 
 const hundred = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`games/${93251400 - i}`, game(i)]));
 
@@ -87,4 +88,25 @@ test("a_fetch_keeps_the_newest_games_with_their_moves", async () => {
   await app.waitFor("text:Your games · 2");
   expect(app.texts().some((t) => t.startsWith("Won by resignation"))).toBe(true);
   expect([...h.records.keys()].sort()).toEqual(["games/1", "games/2"]);
+});
+
+test("the_boards_of_the_newest_games_come_behind_the_list", async () => {
+  // The list's fetch gives two games with no moves; each game's own fetch then gives its moves, and its final board shows.
+  const row = (id: number, ended: string) => ({ id, width: 9, black: 1469840, outcome: "Resignation", black_lost: false, white_lost: true, ended, players: { black: { username: "A" }, white: { username: id === 1 ? "Leetcat" : "Kumo" } } });
+  const network = {
+    "GET https://online-go.com/api/v1/players/*": { status: 200, body: { results: [row(1, "2026-12-11T01:16:03Z"), row(2, "2026-12-10T01:16:03Z")] } },
+    "GET https://online-go.com/api/v1/games/*": { status: 200, body: { gamedata: { moves: [[4, 4, 100], [2, 2, 100]] } } },
+  };
+  const h = host();
+  const app = await open("./main.tsx", { width: 400, height: 900, host: h, network });
+  await app.waitFor("label:The board of the game against Leetcat");
+  await app.waitFor("label:The board of the game against Kumo");
+  expect((h.records.get("games/1") as { moves?: string }).moves).toBe("eecc");
+  expect(app.texts()).not.toContain("9×9");
+});
+
+test("a_sidebar_holds_two_boards_a_row_and_a_narrow_one_holds_one", () => {
+  expect(tilesOf(320)).toEqual({ across: 2, side: 140 });
+  expect(tilesOf(240).across).toBe(1);
+  expect(tilesOf(560).across).toBe(4);
 });

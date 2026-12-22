@@ -1,11 +1,11 @@
-// A game of OGS in a pane of its own: the board at a move, the moves around it, the marks of OGS's own tools, a branch of the
+// A game of OGS in a pane of its own: who played and how it ended, the board at a move, a bar to go through the moves, the marks of OGS's own tools, a branch of the
 // person's own from a move, and a note at a move, all kept with the game on every device of theirs (`study.ts`). The left and
 // right arrows step through the moves, as on OGS. The main button shares the board at the move shown in the chat in use: a
 // card with a still picture, which OGS's `board` component draws live on the devices of members who agreed.
 import { Scroll, signal, View } from "nsh";
 import { Input } from "nsh/base";
 import { chatInUse, paneProps, shareCard, start } from "moyo/kit";
-import { Btn, colours, Empty, Line, SIZE } from "./parts";
+import { Btn, Chip, colours, Empty, Line, SIZE } from "./parts";
 import { fetchMoves, type Game, keepMoves, keptGame } from "./api";
 import type { BoardProps } from "./board";
 import { type At, legal, letters, lettersOf, type Mark, type Move, movesOfLetters, other, replay, type Setup, type Stone } from "./go";
@@ -66,6 +66,7 @@ function GamePane(props: { id: number }) {
   const onBranch = signal(false);
   const said = signal<string | undefined>(undefined);
   let width = 0;
+  let bar = 0;
 
   void (async () => {
     const g = await keptGame(props.id).catch(() => undefined);
@@ -129,7 +130,8 @@ function GamePane(props: { id: number }) {
     at.set(at() + 1);
   };
 
-  const step = (by: number) => at.set(Math.max(0, Math.min(line().length, at() + by)));
+  const go = (to: number) => at.set(Math.max(0, Math.min(line().length, Math.round(to))));
+  const step = (by: number) => go(at() + by);
 
   const share = async () => {
     const g = game();
@@ -166,8 +168,13 @@ function GamePane(props: { id: number }) {
     <If when={game() !== undefined} else={<Empty title="Opening the game…" line="" />}>
       <If when={game()} else={<Empty title="This game is not kept here" line="Open it again from the list of your games." />}>
         {(g) => (
-          <Scroll style={{ flex: 1 }} contentStyle={{ padding: 16, gap: 12 }}>
-            <Line text={`${g().colour === "b" ? "●" : "○"} You against ${g().opponent}, ${g().rank} · ${g().result}`} bold />
+          <Scroll style={{ flex: 1 }} contentStyle={{ padding: 16, gap: 14, maxWidth: 592, width: "100%", alignSelf: "center" }}>
+            <View accessibilityLabel={`You against ${g().opponent}, ${g().rank} · ${g().result}`} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+              <Chip text={`${g().colour === "b" ? "●" : "○"} You`} bold />
+              <Chip text={`${g().colour === "b" ? "○" : "●"} ${g().opponent} · ${g().rank}`} />
+              <View style={{ flex: 1 }} />
+              <Chip text={g().result} colour={g().won ? c.green : c.red} bold />
+            </View>
             <View
               focusable
               accessibilityLabel={`The board at move ${at()}`}
@@ -176,20 +183,34 @@ function GamePane(props: { id: number }) {
                 width = e.bounds.size.width;
               }}
               onPress={pressBoard}
-              style={{ width: "100%", maxWidth: 560, alignSelf: "center" }}
+              style={{ width: "100%", borderRadius: 8, boxShadow: "0px 10px 30px #00000059" }}
             >
               <GoBoard position={shown()} marks={marks()} name={`The board at move ${at()}`} />
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <Btn text="«" name="The first move" onPress={() => go(0)} />
               <Btn text="‹" name="The move before" onPress={() => step(-1)} />
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, gap: 6, paddingHorizontal: 4 }}>
                 <Line text={`Move ${at()} of ${line().length}`} under center />
+                <View
+                  accessibilityLabel="Where the move shown is in the game"
+                  onLayout={(e) => {
+                    bar = e.bounds.size.width;
+                  }}
+                  onPress={(e: { position: { x: number } }) => (bar > 0 ? go((e.position.x / bar) * line().length) : undefined)}
+                  style={{ height: 14, justifyContent: "center" }}
+                >
+                  <View style={{ height: 4, borderRadius: 2, backgroundColor: c.fill, overflow: "hidden" }}>
+                    <View style={{ height: 4, width: `${line().length ? (100 * at()) / line().length : 0}%`, backgroundColor: c.green }} />
+                  </View>
+                </View>
               </View>
               <Btn text="›" name="The move after" onPress={() => step(1)} />
+              <Btn text="»" name="The last move" onPress={() => go(line().length)} />
             </View>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
+            <View style={{ flexDirection: "row", alignSelf: "center", gap: 2, padding: 3, borderRadius: 11, backgroundColor: c.fill }}>
               <Each of={TOOLS} key={(t) => t.tool}>
-                {(t) => <Btn text={t().glyph} name={t().name} lit={tool() === t().tool} onPress={() => tool.set(t().tool)} />}
+                {(t) => <Btn bare text={t().glyph} name={t().name} lit={tool() === t().tool} onPress={() => tool.set(t().tool)} />}
               </Each>
             </View>
             <If when={study().branch}>
@@ -213,7 +234,7 @@ function GamePane(props: { id: number }) {
               multiline
               value={study().notes[key()] ?? ""}
               onChange={(e) => keep({ ...study(), notes: { ...study().notes, [key()]: e.value } }, true)}
-              style={{ fontSize: SIZE.text, color: c.ink, minHeight: 56, padding: 8, borderRadius: 8, borderWidth: 1, borderColor: c.line }}
+              style={{ fontSize: SIZE.text, color: c.ink, minHeight: 56, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: c.line }}
             />
             <Btn main text={chatInUse() ? `Share move ${at()} with ${chatInUse()}` : `Share move ${at()}…`} onPress={() => void share()} />
             <If when={said()}>{(s) => <Line text={s()} under colour={c.warn} />}</If>

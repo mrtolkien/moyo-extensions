@@ -1,11 +1,11 @@
-// OGS's board, drawn: wood, lines and star points, the stones with their shading, the last move's ring, and the marks a
+// OGS's board, drawn: wood, lines and star points, the stones with their light and their shadow, the last move's ring, and the marks a
 // person put (triangle, square, circle, cross, a letter or a number). One drawing serves the game's pane, the shared board,
 // the small board of a games list row, and the still picture that a shared card carries (`stillOf`).
 import { Canvas, OffscreenCanvas } from "nsh";
 import type { Mark, Position } from "./go";
 
 /** The wood, its lines, and the stones' colours: OGS's own board is a light wood, and so is every Go board people know. */
-const WOOD = { board: "#dcb468", line: "#5a4321", black: "#1c1b1f", white: "#f4f1ea", edge: "#8d7342" } as const;
+const WOOD = { board: "#dcb468", light: "#e6c27a", deep: "#cfa455", line: "#5a4321", black: "#1c1b1f", white: "#f4f1ea", edge: "#8d7342" } as const;
 
 /** The star points of a board's size. */
 const stars = (size: number): number[] => (size === 19 ? [3, 9, 15] : size === 13 ? [3, 6, 9] : size === 9 ? [2, 4, 6] : []);
@@ -22,7 +22,15 @@ export function drawBoard(cx: Context, width: number, p: Position, marks: readon
   const pad = small ? width / (n * 2) : width / (n + 1);
   const step = (width - pad * 2) / (n - 1);
   const at = (i: number) => pad + i * step;
-  cx.fillStyle = WOOD.board;
+  if (small) {
+    cx.fillStyle = WOOD.board;
+  } else {
+    // The wood is lighter where the light falls, at the upper left.
+    const wood = cx.createLinearGradient(0, 0, width, width);
+    wood.addColorStop(0, WOOD.light);
+    wood.addColorStop(1, WOOD.deep);
+    cx.fillStyle = wood;
+  }
   cx.fillRect(0, 0, width, width);
   cx.strokeStyle = WOOD.line;
   cx.lineWidth = small ? 0.5 : 1;
@@ -46,21 +54,38 @@ export function drawBoard(cx: Context, width: number, p: Position, marks: readon
     for (let x = 0; x < n; x++) {
       const s = p.points[y]![x];
       if (!s) continue;
+      if (small) {
+        cx.beginPath();
+        cx.arc(at(x), at(y), r, 0, Math.PI * 2);
+        cx.fillStyle = s === "b" ? WOOD.black : WOOD.white;
+        cx.fill();
+        if (s === "w") {
+          cx.strokeStyle = WOOD.edge;
+          cx.lineWidth = 0.5;
+          cx.stroke();
+        }
+        continue;
+      }
+      // A stone lies on the wood: a soft shadow under it, to the lower right, and its own light from the upper left, as
+      // slate and shell show it.
+      cx.beginPath();
+      cx.arc(at(x) + r * 0.08, at(y) + r * 0.14, r, 0, Math.PI * 2);
+      cx.fillStyle = "#3a280a55";
+      cx.fill();
+      const light = cx.createRadialGradient(at(x) - r * 0.35, at(y) - r * 0.4, r * 0.05, at(x), at(y), r);
+      if (s === "b") {
+        light.addColorStop(0, "#5c5a63");
+        light.addColorStop(0.45, "#26252b");
+        light.addColorStop(1, "#0b0a0d");
+      } else {
+        light.addColorStop(0, "#ffffff");
+        light.addColorStop(0.6, "#f2efe8");
+        light.addColorStop(1, "#cfc9bb");
+      }
       cx.beginPath();
       cx.arc(at(x), at(y), r, 0, Math.PI * 2);
-      cx.fillStyle = s === "b" ? WOOD.black : WOOD.white;
+      cx.fillStyle = light;
       cx.fill();
-      if (s === "w") {
-        cx.strokeStyle = WOOD.edge;
-        cx.lineWidth = small ? 0.5 : 1;
-        cx.stroke();
-      } else if (!small) {
-        // A soft light on the black stone's upper left, as a lens shows a slate stone.
-        cx.beginPath();
-        cx.arc(at(x) - r * 0.3, at(y) - r * 0.3, r * 0.35, 0, Math.PI * 2);
-        cx.fillStyle = "#ffffff1c";
-        cx.fill();
-      }
     }
   }
   if (p.last && !small) {
@@ -116,7 +141,7 @@ export function GoBoard(props: { position: Position; marks?: readonly Mark[]; sm
   return (
     <Canvas
       accessibilityLabel={props.name ?? `A Go board of ${props.position.size} by ${props.position.size}`}
-      style={{ width: "100%", aspectRatio: 1, borderRadius: props.small ? 4 : 6, overflow: "hidden" }}
+      style={{ width: "100%", aspectRatio: 1, borderRadius: props.small ? 6 : 8, overflow: "hidden" }}
       draw={(cx, { width }) => drawBoard(cx, width, props.position, props.marks, props.small)}
     />
   );

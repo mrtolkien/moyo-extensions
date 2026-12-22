@@ -8,6 +8,7 @@ export function colours() {
   const dark = colorScheme() === "dark";
   return {
     green: dark ? "#6cc777" : "#2f8f3a",
+    red: dark ? "#e58a7f" : "#b3382c",
     ink: dark ? "#ecebe6" : "#1f1f1c",
     quiet: dark ? "#b9b6ad" : "#55534c",
     faint: dark ? "#8c8980" : "#7a776e",
@@ -39,8 +40,8 @@ export function Line(props: { text: string; under?: boolean; bold?: boolean; col
   );
 }
 
-/** A button: its text, or a glyph; lit when it is the one in use. */
-export function Btn(props: { text: string; name?: string; lit?: boolean; main?: boolean; onPress: () => void }) {
+/** A button: its text, or a glyph; lit when it is the one in use. `main` is a view's one main action, taller; `bare` has no ground until lit, for a button inside a group. */
+export function Btn(props: { text: string; name?: string; lit?: boolean; main?: boolean; bare?: boolean; onPress: () => void }) {
   const c = colours();
   /** Read where it draws: a tool lit by a press changes as the press lands. */
   const filled = () => props.main || props.lit;
@@ -48,9 +49,27 @@ export function Btn(props: { text: string; name?: string; lit?: boolean; main?: 
     <View
       accessibilityLabel={props.name ?? props.text}
       onPress={() => props.onPress()}
-      style={{ minWidth: 32, height: 32, paddingHorizontal: 10, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: filled() ? c.green : c.fill }}
+      style={{
+        minWidth: props.main ? 32 : 34,
+        height: props.main ? 40 : 34,
+        paddingHorizontal: props.main ? 16 : 10,
+        borderRadius: props.main ? 10 : 8,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: filled() ? c.green : props.bare ? "#00000000" : c.fill,
+      }}
     >
-      <Text style={{ fontSize: SIZE.text, fontWeight: "600", color: filled() ? "#ffffff" : c.ink }}>{props.text}</Text>
+      <Text style={{ fontSize: props.main ? 15 : SIZE.text, fontWeight: "600", color: filled() ? "#ffffff" : c.ink, numberOfLines: 1 }}>{props.text}</Text>
+    </View>
+  );
+}
+
+/** A few words on a tinted ground: a game's result, a player. `colour` tints it; none is quiet. */
+export function Chip(props: { text: string; colour?: string; bold?: boolean }) {
+  const c = colours();
+  return (
+    <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: props.colour ? `${props.colour}26` : c.fill, flexShrink: 1 }}>
+      <Text style={{ fontSize: SIZE.under + 1, fontWeight: props.bold ? "700" : "600", color: props.colour ?? c.ink, numberOfLines: 1 }}>{props.text}</Text>
     </View>
   );
 }

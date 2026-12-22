@@ -21,7 +21,7 @@ export interface BoardProps {
 }
 
 /** The height of the row of arrows under the board, its gap included. */
-const ARROWS = 36;
+const ARROWS = 38;
 
 export function SharedBoard(props: { board: BoardProps }) {
   const moves = movesOfLetters(props.board.moves, props.board.first === "w" ? "w" : "b");
