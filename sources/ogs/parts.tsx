@@ -68,6 +68,12 @@ export function Sign(props: { shape: Shape; colour: string }) {
   );
 }
 
+/**
+ * A smaller button of the kit (`small` of its `Button`), given as an object: the catalog builds with the kit of a Moyo
+ * that names no small button, and draws it at the usual size.
+ */
+export const SMALL: object = { small: true };
+
 /** A line of text: `under` for the quiet line under a title, `faint` for the least of them. */
 export function Line(props: { text: string; under?: boolean; bold?: boolean; faint?: boolean; colour?: string; center?: boolean; lines?: number }) {
   const L = look();

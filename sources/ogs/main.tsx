@@ -13,7 +13,7 @@ import { fetchGame, fetchGames, fetchMoves, findPlayer, type Game, keep, keepMe,
 import { boardProps, ratioOf } from "./card";
 import { movesOfLetters, replay } from "./go";
 import { GoBoard, stillOf } from "./goban";
-import { Glass, Line } from "./parts";
+import { Glass, Line, SMALL } from "./parts";
 
 onLink(async (link) => {
   const id = Number(/^https:\/\/online-go\.com\/game\/(\d+)/.exec(link.url)?.[1]);
@@ -263,7 +263,7 @@ function Games() {
             <View style={{ alignItems: "center", paddingTop: 4 }}>
               <Button
                 kind="link"
-                small
+                {...SMALL}
                 text={`Not ${who().name}? Change player`}
                 onPress={() => {
                   void keepMe(undefined)

@@ -12,7 +12,7 @@ import { fetchMoves, type Game, keepMoves, keptGame } from "./api";
 import { boardProps, ratioOf } from "./card";
 import { type At, legal, type Mark, type Move, movesOfLetters, other, replay, type Stone } from "./go";
 import { GoBoard, stillOf } from "./goban";
-import { BUTTON, Chip, Glass, Group, Line, type Shape, sideIn } from "./parts";
+import { BUTTON, Chip, Glass, Group, Line, type Shape, sideIn, SMALL } from "./parts";
 import { emptyStudy, loadStudy, saveStudy, type Study } from "./study";
 import { endOf, keyOf, layout, movesOf, nextOf, playAt, settle, type Spot, type Tree, treeHeight } from "./tree";
 import { TreeView } from "./treeview";
@@ -214,10 +214,10 @@ function GamePane(props: { id: number }) {
               <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
                 <Line text="From here:" under />
                 <If when={at().move < end()}>
-                  <Button small text="The line shown" onPress={() => step(1)} />
+                  <Button {...SMALL} text="The line shown" onPress={() => step(1)} />
                 </If>
                 <Each of={nextOf(tree(), at())} key={(b) => b.id}>
-                  {(b, i) => <Button small text={`Variation ${i() + 1}, ${b().moves.length / 2} ${b().moves.length === 2 ? "move" : "moves"}`} onPress={() => go({ line: b().id, move: at().move + 1 })} />}
+                  {(b, i) => <Button {...SMALL} text={`Variation ${i() + 1}, ${b().moves.length / 2} ${b().moves.length === 2 ? "move" : "moves"}`} onPress={() => go({ line: b().id, move: at().move + 1 })} />}
                 </Each>
               </View>
             </If>
