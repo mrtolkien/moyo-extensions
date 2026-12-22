@@ -32,7 +32,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CATALOG_KEY: ${{ secrets.CATALOG_KEY }}
         run: |
-          gh release view catalog >/dev/null 2>&1 || gh release create catalog --target main --title "The catalog" \
+          gh release view catalog >/dev/null 2>&1 || gh release create catalog --target main --title "The extension library" \
             --notes "The signed index, the turn-off list and every built extension. moyo.tolki.dev mirrors them; devices fetch them from there."
           mkdir -p out live
           gh release download catalog -p 'index.json*' -D live || true
