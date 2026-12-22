@@ -1,5 +1,7 @@
 // OGS's games: what it fetches from online-go.com, with no account, and what it keeps of them on the person's devices, the
-// newest 100, each a record of the collection `games`. A game's moves are fetched when it is first opened.
+// newest 100, each a record of the collection `games`. A fetch asks for the newest 10 only, which online-go.com answers
+// fast; the older ones stay as they were kept. A game's moves are fetched behind the list, or when it is first opened.
+// Who the person is on online-go.com is kept in the collection `me`, once they typed their name or their number in the pane.
 import { records, type Value } from "moyo/kit";
 import { lettersOf, movesOfGamedata, type Setup, type Stone } from "./go";
 
@@ -32,8 +34,9 @@ export type Moves = { moves: string; first: Stone; setup?: Setup };
 
 const API = "https://online-go.com/api/v1";
 
-/** The most games kept. */
+/** The most games kept, and how many of the newest a fetch asks for. */
 export const MOST = 100;
+export const NEWEST = 10;
 
 /** A rank from OGS's ranking: 30 and up is dan, below is kyu. */
 export const rankOf = (ranking: number): string => (ranking >= 30 ? `${Math.floor(ranking - 30) + 1}d` : `${Math.max(1, Math.floor(30 - ranking))}k`);
@@ -71,26 +74,92 @@ export function gameOf(row: Row, player: number): Game | undefined {
 
 /** The player's newest games, from online-go.com. A refusal or no reach throws. */
 export async function fetchGames(player: number): Promise<Game[]> {
-  const response = await fetch(`${API}/players/${player}/games/?page_size=${MOST}&ordering=-ended`);
+  const response = await fetch(`${API}/players/${player}/games/?page_size=${NEWEST}&ordering=-ended`);
   if (!response.ok) throw new Error(`OGS answered ${response.status}`);
   const page = (await response.json()) as { results: Row[] };
   return page.results.flatMap((row) => gameOf(row, player) ?? []);
+}
+
+/** Who the person is on online-go.com: their number, and their name as the site writes it. */
+export interface Me {
+  id: number;
+  name: string;
+}
+
+/**
+ * The player that `typed` names on online-go.com: a number is the player's own, and a name is looked up as the site spells
+ * it. None for a name that the site does not know. A refusal or no reach throws.
+ */
+export async function findPlayer(typed: string): Promise<Me | undefined> {
+  const text = typed.trim();
+  if (text === "") return undefined;
+  const asked = /^\d+$/.test(text) ? `${API}/players/${text}` : `${API}/players/?username=${encodeURIComponent(text)}`;
+  const response = await fetch(asked);
+  if (response.status === 404) return undefined;
+  if (!response.ok) throw new Error(`OGS answered ${response.status}`);
+  const answer = (await response.json()) as { id?: number; username?: string; results?: { id: number; username: string }[] };
+  const found = answer.results ? answer.results[0] : answer;
+  return found && typeof found.id === "number" ? { id: found.id, name: String(found.username ?? found.id) } : undefined;
+}
+
+const me = () => records<Value>("me");
+
+/** Who the person said they are, or none yet. */
+export const keptMe = async (): Promise<Me | undefined> => ((await me().get("player")) as unknown as Me | null) ?? undefined;
+
+/**
+ * Keeps who the person is, on every device of theirs. None keeps that they asked to change player (a player with the
+ * number 0): the pane then asks again, also where Moyo's settings still hold a player number from before.
+ */
+export const keepMe = (who: Me | undefined): Promise<void> => me().put("player", { id: who?.id ?? 0, name: who?.name ?? "" });
+
+/** A game of online-go.com as its own page names it, for the card of its link: its players, its result, and its moves. */
+export interface Linked {
+  id: number;
+  size: number;
+  black: string;
+  white: string;
+  /** "Black won by 36.5 points", or "" for a game that goes on. */
+  result: string;
+  moves: Moves;
+}
+
+/** The game `id` of online-go.com, whoever played it. A refusal or no reach throws. */
+export async function fetchGame(id: number): Promise<Linked> {
+  const response = await fetch(`${API}/games/${id}`);
+  if (!response.ok) throw new Error(`OGS answered ${response.status}`);
+  const game = (await response.json()) as Row & { gamedata: Gamedata };
+  const how = /^[\d.]+ points$/.test(game.outcome ?? "") ? game.outcome : (game.outcome ?? "").toLowerCase();
+  return {
+    id,
+    size: game.width,
+    black: game.players?.black?.username ?? "Black",
+    white: game.players?.white?.username ?? "White",
+    result: game.ended && how ? `${game.black_lost ? "White" : "Black"} won by ${how}` : "",
+    moves: movesOfData(game.gamedata),
+  };
+}
+
+type Gamedata = { moves: unknown[]; initial_player?: string; initial_state?: { black?: unknown; white?: unknown } };
+
+/** A game's moves as letters, with who played first and the handicap's stones, from OGS's `gamedata`. */
+function movesOfData(data: Gamedata): Moves {
+  const first: Stone = data.initial_player === "white" ? "w" : "b";
+  const state = data.initial_state;
+  const black = typeof state?.black === "string" ? state.black : "";
+  const white = typeof state?.white === "string" ? state.white : "";
+  return {
+    moves: lettersOf(movesOfGamedata(data.moves, first)),
+    first,
+    ...(black || white ? { setup: { ...(black ? { black } : {}), ...(white ? { white } : {}) } } : {}),
+  };
 }
 
 /** The moves of the game `id`, from online-go.com, as letters, with who played first and the handicap's stones. */
 export async function fetchMoves(id: number): Promise<Moves> {
   const response = await fetch(`${API}/games/${id}`);
   if (!response.ok) throw new Error(`OGS answered ${response.status}`);
-  const game = (await response.json()) as { gamedata: { moves: unknown[]; initial_player?: string; initial_state?: { black?: unknown; white?: unknown } } };
-  const first: Stone = game.gamedata.initial_player === "white" ? "w" : "b";
-  const state = game.gamedata.initial_state;
-  const black = typeof state?.black === "string" ? state.black : "";
-  const white = typeof state?.white === "string" ? state.white : "";
-  return {
-    moves: lettersOf(movesOfGamedata(game.gamedata.moves, first)),
-    first,
-    ...(black || white ? { setup: { ...(black ? { black } : {}), ...(white ? { white } : {}) } } : {}),
-  };
+  return movesOfData(((await response.json()) as { gamedata: Gamedata }).gamedata);
 }
 
 /** The records of games: a game is JSON of a few fields, kept as it is. */

@@ -50,14 +50,24 @@ test("a_save_cut_short_leaves_the_study_before_it_whole", async () => {
   await app.waitFor("text:whole in 1");
 });
 
-test("a_branch_opened_from_the_games_end_starts_at_its_own_end", async () => {
+test("a_variation_kept_by_the_first_format_opens_from_the_move_it_leaves", async () => {
   const { game } = await import("./host.fixture");
-  // A branch of two moves from move 30 of an 86-move game: switching to it from move 86 shows move 32 of 32.
+  // A study of the first format, with its one variation of two moves from move 30 of an 86-move game.
   const h = host({ records: { "games/93251400": game(0, GAME), "study/93251400/head": { generation: 1, pieces: 1 }, "study/93251400/g1/0000": JSON.stringify({ marks: {}, notes: {}, branch: { at: 30, moves: "aaab" } }) } });
   const app = await open("./game.tsx", { width: 500, height: 1000, host: { ...h, params: { view: "game", props: { game: 93251400 } } }, network: {} });
   await app.waitFor("text:Move 86 of 86");
-  await app.press("text:Your branch, 2 moves");
+  // At move 30, where the variation leaves the game, the pane offers it; inside, the line is 32 moves long.
+  await app.press("label:The first move");
+  for (let i = 0; i < 30; i++) await app.press("label:The move after");
+  await app.waitFor("text:Move 30 of 86");
+  await app.press("text:Variation 1, 2 moves");
+  await app.waitFor("text:Move 31 of 32");
+  await app.press("label:The move after");
   await app.waitFor("text:Move 32 of 32");
+  // A step back from the variation's first move is the game's move 30 again.
+  await app.press("label:The move before");
+  await app.press("label:The move before");
+  await app.waitFor("text:Move 30 of 86");
 });
 
 test("a_game_that_white_began_shares_its_first_colour_and_its_handicap", async () => {
@@ -112,4 +122,28 @@ test("share_puts_the_board_card_with_its_still_and_props_in_the_draft", async ()
   // A headless run draws no offscreen canvas: the card goes with no still, as on a device where `convertToBlob` fails.
   expect(card.picture).toBe(undefined);
   expect(JSON.stringify(card.props).length).toBeLessThan(8 * 1024);
+});
+
+test("the_arrows_go_to_the_games_ends_and_step_through_it", async () => {
+  const { game } = await import("./host.fixture");
+  const h = host({ records: { "games/93251400": game(0, GAME) } });
+  const app = await open("./game.tsx", { width: 500, height: 1000, host: { ...h, params: { view: "game", props: { game: 93251400 } } }, network: {} });
+  await app.waitFor("text:Move 86 of 86");
+  await app.press("label:The first move");
+  await app.waitFor("text:Move 0 of 86");
+  await app.press("label:The move after");
+  await app.waitFor("text:Move 1 of 86");
+  await app.press("label:The last move");
+  await app.waitFor("text:Move 86 of 86");
+});
+
+test("the_share_button_beside_the_main_one_asks_which_chat", async () => {
+  const { game } = await import("./host.fixture");
+  const h = host({ records: { "games/93251400": game(0, GAME) }, chat: "Lolly" });
+  const app = await open("./game.tsx", { width: 500, height: 1000, host: { ...h, params: { view: "game", props: { game: 93251400 } } }, network: {} });
+  await app.waitFor("text:Move 86 of 86");
+  await app.press("label:Share in another chat");
+  await app.waitUntil(() => app.host.calls().some((c) => c.name === "ext.card"));
+  const card = JSON.parse(String(app.host.calls().find((c) => c.name === "ext.card")!.data));
+  expect([card.pick, card.component, card.ratio]).toEqual([true, "board", 0.9]);
 });

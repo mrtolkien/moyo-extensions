@@ -1,47 +1,53 @@
 // OGS's component: the board that a shared card draws on each member's device, inside the frame that Moyo draws. It starts at
-// the shared move with its marks, and its arrows step through the game there: nothing it does reaches anyone else. Its
-// values come with the card (`paneProps()`): the board's size, the moves as letters, the move shown, and its marks.
+// the shared place with its marks. The bar under it steps through the moves, and when the sender played variations, their tree
+// shows under the bar and a press on it goes to a move, as in the game's pane. It only shows: nothing it does reaches anyone
+// else, and Moyo grants a chat's component no call that would. Its values come with the card (`paneProps()`, `card.ts`).
 import { signal, View } from "nsh";
 import { paneProps, start } from "moyo/kit";
-import { type Mark, movesOfLetters, replay, type Setup, type Stone } from "./go";
+import { type BoardProps, PAD, treeOf, underOf } from "./card";
+import { type Mark, replay } from "./go";
 import { GoBoard } from "./goban";
-import { Btn, Line } from "./parts";
+import { Glass, Line } from "./parts";
+import { endOf, keyOf, layout, movesOf, nextOf, settle, type Spot } from "./tree";
+import { TreeView } from "./treeview";
 
-/** What a shared board's card carries for its component: 8 KB at most. */
-export interface BoardProps {
-  size: number;
-  /** The game's moves to the one shown and a little past it, as letters (`lettersOf`). */
-  moves: string;
-  move: number;
-  marks?: Mark[];
-  /** Who played the first move, when it was White. */
-  first?: Stone;
-  /** A handicap's stones. */
-  setup?: Setup;
-}
-
-/** The height of the row of arrows under the board, its gap included. */
-const ARROWS = 36;
+export type { BoardProps } from "./card";
 
 export function SharedBoard(props: { board: BoardProps }) {
-  const moves = movesOfLetters(props.board.moves, props.board.first === "w" ? "w" : "b");
-  const at = signal(Math.min(props.board.move, moves.length));
-  /** The board's side: the frame is square, so the board leaves room for the arrows under it. */
+  const { tree, spot: shared } = treeOf(props.board);
+  const at = signal<Spot>(settle(tree, shared));
+  const go = (spot: Spot) => at.set(settle(tree, spot));
+  const marks = (): Mark[] | undefined => (keyOf(at()) === keyOf(settle(tree, shared)) ? props.board.marks : props.board.marked?.[keyOf(at())]);
+  const varied = tree.branches.length > 0;
+  const rows = layout(tree).rows;
+  /** The board's side: the frame's width, or what its height leaves over the bar and the tree. */
   const side = signal(0);
+  const under = underOf(rows);
+  const next = () => {
+    const here = at();
+    // At the end of the game's own moves shown, a variation that starts there goes on.
+    if (here.move < endOf(tree, here.line)) return go({ line: here.line, move: here.move + 1 });
+    const on = nextOf(tree, here)[0];
+    if (on) go({ line: on.id, move: here.move + 1 });
+  };
+  const words = () => (keyOf(at()) === keyOf(settle(tree, shared)) ? `Move ${at().move}, as shared` : `Move ${at().move} of ${endOf(tree, at().line)}`);
   return (
-    <View
-      style={{ flex: 1, gap: 4, alignItems: "center" }}
-      onLayout={(e) => side.set(Math.max(0, Math.min(e.bounds.size.width, e.bounds.size.height - ARROWS)))}
-    >
+    <View style={{ flex: 1, alignItems: "center" }} onLayout={(e) => side.set(Math.max(0, Math.min(e.bounds.size.width, e.bounds.size.height - under)))}>
       <View style={{ width: side(), height: side() }}>
-        <GoBoard position={replay(props.board.size, moves, at(), props.board.setup)} marks={at() === props.board.move ? props.board.marks : undefined} name={`The board at move ${at()}`} />
+        <GoBoard position={replay(props.board.size, movesOf(tree, at().line), at().move, props.board.setup)} marks={marks()} name={`The board at move ${at().move}`} />
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "stretch" }}>
-        <Btn text="‹" name="The move before" onPress={() => at.set(Math.max(0, at() - 1))} />
-        <View style={{ flex: 1 }}>
-          <Line text={at() === props.board.move ? `Move ${at()}, as shared` : `Move ${at()} of ${moves.length}`} under center />
+      {/* What the frame's height leaves under the board is shared above and under the bar: the bar never sits against the board with empty room under it. */}
+      <View style={{ flex: 1, alignSelf: "stretch", justifyContent: "center", gap: PAD, paddingHorizontal: PAD, paddingVertical: PAD }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Glass text="‹" name="The move before" onPress={() => go({ line: at().line, move: at().move - 1 })} />
+          <View style={{ flex: 1 }}>
+            <Line text={words()} bold center lines={1} />
+          </View>
+          <Glass text="›" name="The move after" onPress={next} />
         </View>
-        <Btn text="›" name="The move after" onPress={() => at.set(Math.min(moves.length, at() + 1))} />
+        <If when={varied}>
+          <TreeView tree={tree} spot={at()} onGo={go} />
+        </If>
       </View>
     </View>
   );

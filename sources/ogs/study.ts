@@ -1,17 +1,32 @@
-// What the person studies of a game: the marks and the note at each move, and a branch of their own. It is kept with the
+// What the person studies of a game: the marks and the note at each move, and the variations that they played from its moves (`tree.ts`). It is kept with the
 // game, on every device of theirs, in the collection `study`: its text cut into pieces of 24,000 bytes at most as a record
 // holds them (a record holds 32 KB of JSON), each piece a whole letter. A save writes a new generation of pieces, then the
 // record that names it, then lets the old generation go: a save cut short leaves the study before it whole.
 import { records, type Value } from "moyo/kit";
 import type { Mark } from "./go";
+import type { Branch } from "./tree";
 
 export interface Study {
-  /** The marks at each move, by its number. */
+  /** The marks at each place, by its name (`keyOf` of `tree.ts`): a move's number in the game, `<line>:<move>` in a variation. */
   marks: Record<string, Mark[]>;
-  /** The note at each move. */
+  /** The note at each place. */
   notes: Record<string, string>;
-  /** The person's own moves from a move of the game: its number, and the moves as letters. */
-  branch?: { at: number; moves: string };
+  /** The variations played from the game's moves, and from one another. */
+  branches?: Branch[];
+}
+
+/** A study as the first format kept it: one variation from a move of the game, its places named `b<move>`. */
+type Old = Partial<Study> & { branch?: { at: number; moves: string } };
+
+/** The name of the first format's one variation. */
+const OLD_LINE = "b";
+
+/** A study of the first format as today's: its one variation is a line named `b`, and its places take that line's name. */
+export function upToDate(kept: Old): Study {
+  const rename = <T,>(by: Record<string, T> | undefined): Record<string, T> =>
+    Object.fromEntries(Object.entries(by ?? {}).map(([key, value]) => [kept.branch && /^b\d+$/.test(key) ? `${OLD_LINE}:${key.slice(1)}` : key, value]));
+  const branches = kept.branches ?? (kept.branch ? [{ id: OLD_LINE, parent: "", at: kept.branch.at, moves: kept.branch.moves }] : []);
+  return { marks: rename(kept.marks), notes: rename(kept.notes), ...(branches.length ? { branches } : {}) };
 }
 
 /** The most bytes of one piece, as JSON in UTF-8. */
@@ -50,10 +65,7 @@ export function piecesOf(text: string, most = PIECE): string[] {
   return [...pieces, piece];
 }
 
-const read = (text: string): Study => {
-  const kept = JSON.parse(text) as Partial<Study>;
-  return { marks: kept.marks ?? {}, notes: kept.notes ?? {}, ...(kept.branch ? { branch: kept.branch } : {}) };
-};
+const read = (text: string): Study => upToDate(JSON.parse(text) as Old);
 
 /** The study of the game `game`, whole, or an empty one. */
 export async function loadStudy(game: number): Promise<Study> {

@@ -3,6 +3,7 @@
 // `just extension-kit extensions/ogs`: `nsh test main.test.tsx`.
 import { expect, open, test } from "nsh/test";
 import { game, host } from "./host.fixture";
+import { tilesOf } from "./main";
 
 const hundred = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`games/${93251400 - i}`, game(i)]));
 
@@ -23,10 +24,31 @@ test("out_of_reach_keeps_the_games", async () => {
   expect(app.shows("text:Your games · 100")).toBe(true);
 });
 
-test("no_player_number_leads_to_the_settings", async () => {
-  const app = await open("./main.tsx", { width: 400, height: 900, host: host({ player: "" }), network: {} });
-  await app.waitFor("text:Which player are you?");
-  expect(app.texts().some((t) => t.includes("Moyo's settings: Extensions, then OGS"))).toBe(true);
+test("with_no_player_the_pane_asks_who_and_keeps_the_answer", async () => {
+  const row = { id: 8, width: 9, black: 64, outcome: "Resignation", black_lost: false, white_lost: true, ended: "2026-01-01T00:00:00Z", players: { black: { username: "Kumo" }, white: { username: "Leetcat" } } };
+  const network = {
+    "GET https://online-go.com/api/v1/players/?username=Kumo": { status: 200, body: { results: [{ id: 64, username: "Kumo" }] } },
+    "GET https://online-go.com/api/v1/players/?username=Nobody": { status: 200, body: { results: [] } },
+    "GET https://online-go.com/api/v1/players/64/games/*": { status: 200, body: { results: [row] } },
+  };
+  const h = host({ player: "" });
+  const app = await open("./main.tsx", { width: 400, height: 900, host: h, network });
+  await app.waitFor("text:Your games of Go");
+  // A name that the site does not know says so, and asks again.
+  await app.type("label:Your name on online-go.com", "Nobody");
+  await app.press("text:Show my games");
+  await app.waitFor("text:/knows no player named “Nobody”/");
+  // A new pane, as after the person closed it: the name that the site knows gives the games.
+  const again = await open("./main.tsx", { width: 400, height: 900, host: h, network });
+  await again.waitFor("text:Your games of Go");
+  await again.type("label:Your name on online-go.com", "Kumo");
+  await again.press("text:Show my games");
+  await again.waitFor("text:Your games · 1");
+  expect(h.records.get("me/player")).toEqual({ id: 64, name: "Kumo" });
+  // A change of player asks again, and the number of Moyo's settings does not bring the old one back.
+  await again.press("text:Not Kumo? Change player");
+  await again.waitFor("text:Your games of Go");
+  expect(h.records.get("me/player")).toEqual({ id: 0, name: "" });
 });
 
 test("a_press_on_a_game_asks_for_its_pane", async () => {
@@ -87,4 +109,47 @@ test("a_fetch_keeps_the_newest_games_with_their_moves", async () => {
   await app.waitFor("text:Your games · 2");
   expect(app.texts().some((t) => t.startsWith("Won by resignation"))).toBe(true);
   expect([...h.records.keys()].sort()).toEqual(["games/1", "games/2"]);
+});
+
+test("the_boards_of_the_newest_games_come_behind_the_list", async () => {
+  // The list's fetch gives two games with no moves; each game's own fetch then gives its moves, and its final board shows.
+  const row = (id: number, ended: string) => ({ id, width: 9, black: 1469840, outcome: "Resignation", black_lost: false, white_lost: true, ended, players: { black: { username: "A" }, white: { username: id === 1 ? "Leetcat" : "Kumo" } } });
+  const network = {
+    "GET https://online-go.com/api/v1/players/*": { status: 200, body: { results: [row(1, "2026-12-11T01:16:03Z"), row(2, "2026-12-10T01:16:03Z")] } },
+    "GET https://online-go.com/api/v1/games/*": { status: 200, body: { gamedata: { moves: [[4, 4, 100], [2, 2, 100]] } } },
+  };
+  const h = host();
+  const app = await open("./main.tsx", { width: 400, height: 900, host: h, network });
+  await app.waitFor("label:The board of the game against Leetcat");
+  await app.waitFor("label:The board of the game against Kumo");
+  expect((h.records.get("games/1") as { moves?: string }).moves).toBe("eecc");
+  expect(app.texts()).not.toContain("9×9");
+});
+
+test("a_sidebar_holds_two_boards_a_row_and_a_narrow_one_holds_one", () => {
+  expect(tilesOf(320)).toEqual({ across: 2, side: 140 });
+  expect(tilesOf(240).across).toBe(1);
+  expect(tilesOf(560).across).toBe(4);
+});
+
+test("a_link_to_a_game_becomes_its_board", async () => {
+  // Moyo runs the file hidden for a link that the person types (`@link`): the card is the game's final board, whoever played it.
+  const linked: { url: string; card: Record<string, unknown> | null }[] = [];
+  const h = host();
+  const network = {
+    "GET https://online-go.com/api/v1/games/93251400": {
+      status: 200,
+      body: { width: 9, outcome: "36.5 points", black_lost: false, white_lost: true, ended: "2026-12-11T01:16:03Z", players: { black: { username: "Kumo" }, white: { username: "Leetcat" } }, gamedata: { moves: [[4, 4, 100], [2, 2, 100], [6, 6, 100]] } },
+    },
+  };
+  const app = await open("./main.tsx", {
+    width: 400,
+    height: 300,
+    host: { ...h, params: { view: "@link", link: { url: "https://online-go.com/game/93251400" } }, handlers: { ...h.handlers, "ext.linked": (data: unknown) => (linked.push(JSON.parse(String(data))), "null") } },
+    network,
+  });
+  await app.waitUntil(() => linked.length === 1);
+  const card = linked[0]!.card as { title: string; text: string; component: string; fullWidth: boolean; ratio: number; props: { size: number; moves: string; move: number } };
+  expect([card.title, card.text, card.component, card.fullWidth, card.ratio]).toEqual(["Kumo against Leetcat", "Black won by 36.5 points", "board", true, 0.9]);
+  expect(card.props).toEqual({ size: 9, moves: "eeccgg", move: 3 });
 });
