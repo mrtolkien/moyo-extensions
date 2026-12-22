@@ -37,6 +37,14 @@ export function marked(marks: readonly Mark[], tool: Exclude<Tool, "play">, at: 
   return [...rest, { ...at, kind: tool }];
 }
 
+/**
+ * What the pane shows beside the board, in points of height: the players' row, the bar, the tools, the note and the share
+ * button, with their gaps. The board takes what is left of the pane's height, `BOARD_LEAST` at least, so that the share
+ * button is in view with no scroll on a desktop's pane.
+ */
+const UNDER = 300;
+const BOARD_LEAST = 240;
+
 /** What a card's props carry of a game's moves: up to the move shown and 40 past it, as letters (2 bytes a move). */
 const PAST = 40;
 
@@ -67,6 +75,8 @@ function GamePane(props: { id: number }) {
   const said = signal<string | undefined>(undefined);
   let width = 0;
   let bar = 0;
+  /** The pane's height, once laid out: the board is no larger than what leaves the rows under it in view. */
+  const room = signal(0);
 
   void (async () => {
     const g = await keptGame(props.id).catch(() => undefined);
@@ -168,7 +178,7 @@ function GamePane(props: { id: number }) {
     <If when={game() !== undefined} else={<Empty title="Opening the game…" line="" />}>
       <If when={game()} else={<Empty title="This game is not kept here" line="Open it again from the list of your games." />}>
         {(g) => (
-          <Scroll style={{ flex: 1 }} contentStyle={{ padding: 16, gap: 14, maxWidth: 592, width: "100%", alignSelf: "center" }}>
+          <Scroll style={{ flex: 1 }} contentStyle={{ padding: 16, gap: 14, maxWidth: 592, width: "100%", alignSelf: "center" }} onLayout={(e) => room.set(e.bounds.size.height)}>
             <View accessibilityLabel={`You against ${g().opponent}, ${g().rank} · ${g().result}`} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
               <Chip text={`${g().colour === "b" ? "●" : "○"} You`} bold />
               <Chip text={`${g().colour === "b" ? "○" : "●"} ${g().opponent} · ${g().rank}`} />
@@ -183,7 +193,7 @@ function GamePane(props: { id: number }) {
                 width = e.bounds.size.width;
               }}
               onPress={pressBoard}
-              style={{ width: "100%", borderRadius: 8, boxShadow: "0px 10px 30px #00000059" }}
+              style={{ width: "100%", maxWidth: room() > 0 ? Math.max(BOARD_LEAST, room() - UNDER) : undefined, alignSelf: "center", borderRadius: 8, boxShadow: "0px 10px 30px #00000059" }}
             >
               <GoBoard position={shown()} marks={marks()} name={`The board at move ${at()}`} />
             </View>
