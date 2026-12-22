@@ -189,7 +189,7 @@ function Pane() {
       <If when={ready() && again() === 0} else={<SignIn again={again() || undefined} onDone={() => void signedInAgain().then(load)} />}>
         <If when={chat()} else={<PaneEmpty icon="messages-square" title="Open a chat" line="This pane is about the chat beside it." />}>
           {(name) => (
-            <PaneStep name="YouTube playlist">
+            <PaneStep name="YT Playlist">
               <View style={{ gap: 16 }}>
                 <Choice
                   icon="play"
