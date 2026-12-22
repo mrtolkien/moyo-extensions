@@ -1,10 +1,10 @@
-# Moyo's checked extensions
+# Moyo's extension library
 
-This repository is the catalog of extensions that Moyo checks: every device of Moyo finds them under "Checked
-extensions", adds them, and gets their new versions by itself. An author adds an extension, or a new version of one,
-with a pull request that names a commit of the extension's repository. Machines build that commit twice and check
-it, the maintainer reads the change and merges it, and only then is the version signed and published to every device.
-A version that turns out to be bad is turned off everywhere through a signed list.
+This repository is Moyo's extension library. Every device of Moyo finds its extensions under "Extension library", adds
+them, and gets their new versions by itself. An author adds an extension, or a new version of one, with a pull request
+that names a commit of the extension's repository. Machines build that commit twice and check it, then the maintainer
+reviews the change and merges it. Only then is the version signed and published to every device, where its page says
+"Reviewed by Moyo". A version that turns out to be bad is turned off everywhere through a signed list.
 
 ## How a version gets in
 
@@ -14,9 +14,9 @@ A version that turns out to be bad is turned off everywhere through a signed lis
    `commit` it is built from, and its `changes`.
 2. The check builds each new version twice and reports the built file's hash, what the version may do, and the machine's
    checks in the run's summary. A version that reads chats and reaches a host is flagged first.
-3. The maintainer reads the change, may add notes in `reviews/<id>/<version>.md`, which the page shows as Moyo's review,
-   and merges.
-4. The publish job waits for the maintainer's approval, then signs the index with the catalog's key. moyo.tolki.dev mirrors
+3. The maintainer reviews the change, may add notes in `reviews/<id>/<version>.md`, which the page shows as Moyo's
+   review, and merges.
+4. The publish job waits for the maintainer's approval, then signs the index with the library's key. moyo.tolki.dev mirrors
    it within 10 minutes, and devices update within 6 hours.
 
 A version is never changed once published: a fix is a new version. To turn a version off on every device, add it to
