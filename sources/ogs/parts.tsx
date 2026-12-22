@@ -1,85 +1,70 @@
-// OGS's own parts: its colours, as online-go.com's in a light and a dark look, a button, a line of text and the empty state.
-// OGS draws with NSH's own views and these, not with Moyo's parts, to stay small: a public extension is under 150 KB, and
-// Moyo's parts bring the whole look with them. Its cards take the theme's colours (Moyo draws a card); its panes keep OGS's.
-import { colorScheme, Text, View } from "nsh";
+// OGS's own parts, drawn in Moyo's look so that its panes and its board in a chat read as the app around them: a line of
+// text, a glass button of a glyph or an icon, a group of such buttons of which one is lit, and a few words on a tint. Every
+// colour is the theme's (`look()` of the kit); only the board keeps its wood (`goban.tsx`). Buttons with words are the kit's
+// own `Button`.
+import { type JSX, Text, View } from "nsh";
+import { alpha, HOVER, Icon, type IconName, look, Press } from "moyo/kit";
+import { BUTTON } from "./card";
 
-/** OGS's colours, light and dark: its green, the texts, the lines. */
-export function colours() {
-  const dark = colorScheme() === "dark";
-  return {
-    green: dark ? "#6cc777" : "#2f8f3a",
-    red: dark ? "#e58a7f" : "#b3382c",
-    ink: dark ? "#ecebe6" : "#1f1f1c",
-    quiet: dark ? "#b9b6ad" : "#55534c",
-    faint: dark ? "#8c8980" : "#7a776e",
-    warn: dark ? "#e6a65c" : "#9a5a12",
-    line: dark ? "#3b3a36" : "#dcd9d0",
-    fill: dark ? "#2a2926" : "#efede6",
-  };
-}
-
-/** The sizes of OGS's texts, in points. */
-export const SIZE = { title: 16, text: 14, under: 12 } as const;
-
-/** A line of text: `under` for the quiet lines under a row's title. */
-export function Line(props: { text: string; under?: boolean; bold?: boolean; colour?: string; center?: boolean; lines?: number }) {
-  const c = colours();
+/** A line of text: `under` for the quiet line under a title, `faint` for the least of them. */
+export function Line(props: { text: string; under?: boolean; bold?: boolean; faint?: boolean; colour?: string; center?: boolean; lines?: number }) {
+  const L = look();
   return (
     <Text
-      style={{
-        fontSize: props.under ? SIZE.under : SIZE.text,
-        fontWeight: props.bold ? "700" : "400",
-        color: props.colour ?? (props.under ? c.faint : c.ink),
-        textAlign: props.center ? "center" : "left",
-        numberOfLines: props.lines,
-        flexShrink: 1,
-      }}
+      style={[
+        L.ui(props.under ? "under" : "size", props.bold ? "700" : "400"),
+        { color: props.colour ?? (props.faint ? L.c().inkFaint : props.under ? L.c().inkQuiet : L.c().ink), textAlign: props.center ? "center" : "left", numberOfLines: props.lines, flexShrink: 1 },
+      ]}
     >
       {props.text}
     </Text>
   );
 }
 
-/** A button: its text, or a glyph; lit when it is the one in use. `main` is a view's one main action, taller; `bare` has no ground until lit, for a button inside a group. */
-export function Btn(props: { text: string; name?: string; lit?: boolean; main?: boolean; bare?: boolean; onPress: () => void }) {
-  const c = colours();
-  /** Read where it draws: a tool lit by a press changes as the press lands. */
-  const filled = () => props.main || props.lit;
+/**
+ * A square glass button of one glyph (`text`) or one icon: the bar's arrows, a tool. `lit` fills it with the accent, as the
+ * one in use; `bare` draws no glass until lit or pointed, for a button inside a group that has its own ground.
+ */
+export function Glass(props: { name: string; text?: string; icon?: IconName; lit?: boolean; bare?: boolean; onPress: () => void }) {
+  const L = look();
+  const ink = () => (props.lit ? L.c().onAccent : L.c().ink);
   return (
-    <View
-      accessibilityLabel={props.name ?? props.text}
+    <Press
+      name={props.name}
       onPress={() => props.onPress()}
       style={{
-        minWidth: props.main ? 32 : 34,
-        height: props.main ? 40 : 34,
-        paddingHorizontal: props.main ? 16 : 10,
-        borderRadius: props.main ? 10 : 8,
+        width: BUTTON,
+        height: BUTTON,
+        borderRadius: 10,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: filled() ? c.green : props.bare ? "#00000000" : c.fill,
+        backgroundColor: props.lit ? L.c().accent : props.bare ? "transparent" : alpha(L.c().ink, L.dark() ? 0.08 : 0.06),
+        borderWidth: props.bare || props.lit ? 0 : 1,
+        borderColor: L.c().glassRim,
       }}
+      hoverStyle={props.lit ? undefined : { backgroundColor: alpha(L.c().ink, (L.dark() ? 0.08 : 0.06) + HOVER) }}
     >
-      <Text style={{ fontSize: props.main ? 15 : SIZE.text, fontWeight: "600", color: filled() ? "#ffffff" : c.ink, numberOfLines: 1 }}>{props.text}</Text>
-    </View>
+      <If when={props.icon} else={<Text style={[L.ui("size", "700"), { fontSize: 18, lineHeight: 22, color: ink() }]}>{props.text ?? ""}</Text>}>
+        {(icon) => <Icon name={icon()} size={18} colour={ink()} />}
+      </If>
+    </Press>
   );
 }
 
-/** A few words on a tinted ground: a game's result, a player. `colour` tints it; none is quiet. */
+/** A group of glass buttons on one ground, of which one is lit: the tools. */
+export function Group(props: { children: JSX.Element }) {
+  const L = look();
+  return (
+    <View style={{ flexDirection: "row", gap: 2, padding: 3, borderRadius: 13, backgroundColor: alpha(L.c().ink, L.dark() ? 0.08 : 0.06), borderWidth: 1, borderColor: L.c().glassRim }}>{props.children}</View>
+  );
+}
+
+/** A few words on a tint: a player, a game's result. `colour` tints it; none is quiet. */
 export function Chip(props: { text: string; colour?: string; bold?: boolean }) {
-  const c = colours();
+  const L = look();
   return (
-    <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: props.colour ? `${props.colour}26` : c.fill, flexShrink: 1 }}>
-      <Text style={{ fontSize: SIZE.under + 1, fontWeight: props.bold ? "700" : "600", color: props.colour ?? c.ink, numberOfLines: 1 }}>{props.text}</Text>
-    </View>
-  );
-}
-
-/** What a view shows with nothing to show: a title and a line on what to do. */
-export function Empty(props: { title: string; line: string }) {
-  return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 8 }}>
-      <Line text={props.title} bold center />
-      <Line text={props.line} under center />
+    <View style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: alpha(props.colour ?? L.c().ink, props.colour ? 0.16 : L.dark() ? 0.08 : 0.06), flexShrink: 1 }}>
+      <Text style={[L.ui("under", props.bold ? "700" : "600"), { color: props.colour ?? L.c().ink, numberOfLines: 1 }]}>{props.text}</Text>
     </View>
   );
 }

@@ -6,10 +6,11 @@
   "code": "typescript",
   "place": "right",
   "hosts": [{ "host": "online-go.com" }],
-  "collections": ["games", "study"],
+  "collections": ["games", "study", "me"],
   "shares": true,
   "every": 30,
   "settings": [{ "id": "player", "title": "Your player number on OGS", "kind": "text", "default": "" }],
   "views": { "game": "game.tsx" },
-  "components": { "board": "board.tsx" }
+  "components": { "board": "board.tsx" },
+  "links": [{ "pattern": "https://online-go.com/game/*", "shows": "the game of Go", "component": "board" }]
 }
