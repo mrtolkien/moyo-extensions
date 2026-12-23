@@ -8,7 +8,7 @@
 // A link to a game of online-go.com that the person types in a chat becomes the game's board (`onLink`): Moyo runs this
 // file hidden for it, and the card is the one that the game's pane shares.
 import { Scroll, signal, Text, View } from "nsh";
-import { Button, look, onLink, onRefresh, openPane, setting, start, TextField } from "moyo/kit";
+import { Button, look, onLink, onRefresh, openPane, Press, setting, start, TextField } from "moyo/kit";
 import { fetchGame, fetchGames, fetchMoves, findPlayer, type Game, keep, keepMe, keepMoves, kept, keptMe, type Me, NEWEST } from "./api";
 import { boardProps, ratioOf } from "./card";
 import { movesOfLetters, replay } from "./go";
@@ -86,12 +86,13 @@ function GameTile(props: { game: Game; now: number; side: number }) {
     return replay(g().size, moves, moves.length, g().setup);
   };
   return (
-    <View
-      accessibilityLabel={`Against ${g().opponent}, ${g().result}`}
+    <Press
+      name={`Against ${g().opponent}, ${g().result}`}
+      word="open"
       onPress={() => {
         void openPane("game", { game: g().id }, `Against ${g().opponent}`).catch(() => undefined);
       }}
-      style={{ width: props.side, gap: 6, cursor: "pointer" }}
+      style={{ width: props.side, gap: 6, borderRadius: 6 }}
     >
       <View style={{ width: props.side, height: props.side, borderRadius: 6, boxShadow: "0px 3px 10px #00000040" }}>
         <If
@@ -110,7 +111,7 @@ function GameTile(props: { game: Game; now: number; side: number }) {
         <Line text={g().result} under lines={1} colour={g().won ? L.c().success : L.c().danger} />
         <Line text={`${g().size}×${g().size} · ${agoOf(g().ended, props.now)}`} under faint lines={1} />
       </View>
-    </View>
+    </Press>
   );
 }
 

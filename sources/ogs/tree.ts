@@ -61,6 +61,13 @@ export const keyOf = (spot: Spot): string => (spot.line === "" ? String(spot.mov
 /** The variations that start right after `spot`, in the order they were played. */
 export const nextOf = (t: Tree, spot: Spot): Branch[] => t.branches.filter((b) => b.parent === spot.line && b.at === spot.move);
 
+/** The place on the line drawn over (-1) or under (1) the one of `spot`: at the same move, or at that line's own first one. None past the last line. */
+export function lineBeside(t: Tree, spot: Spot, by: 1 | -1): Spot | undefined {
+  const lines = ["", ...new Set(layout(t).nodes.map((n) => n.line).filter((id) => id !== ""))];
+  const line = lines[lines.indexOf(spot.line) + by];
+  return line === undefined ? undefined : { line, move: Math.max(spot.move, (branchOf(t, line)?.at ?? -1) + 1) };
+}
+
 const same = (a: Move | undefined, b: Move): boolean => !!a && letters(a) === letters(b);
 
 /**

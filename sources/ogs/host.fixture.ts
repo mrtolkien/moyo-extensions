@@ -14,6 +14,12 @@ export const game = (i: number, moves?: string) => ({
   ...(moves ? { moves } : {}),
 });
 
+/** The keys that a view named last, each with its word: what Moyo's status bar shows. */
+export const keysOf = (calls: { name: string; data: unknown }[]): Record<string, string> => {
+  const lists = calls.filter((c) => c.name === "ext.keys").map((c) => (JSON.parse(String(c.data)) as { keys?: { key: string; word: string }[] }).keys);
+  return Object.fromEntries((lists.filter((l) => l !== undefined).at(-1) ?? []).map((k) => [k.key, k.word]));
+};
+
 /** A host that keeps `records` (`collection/key` to value), gives the setting `player`, and names `chat` as in use. */
 export function host(o: { records?: Record<string, unknown>; player?: string; chat?: string } = {}) {
   const records = new Map<string, unknown>(Object.entries(o.records ?? {}));
@@ -42,6 +48,7 @@ export function host(o: { records?: Record<string, unknown>; player?: string; ch
       "ext.chat": JSON.stringify(o.chat ?? null),
       "ext.card": "null",
       "ext.pane": "null",
+      "ext.keys": "null",
       "ext.beat": null,
       "ext.ready": null,
     },
