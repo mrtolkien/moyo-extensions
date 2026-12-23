@@ -264,6 +264,7 @@ function Games() {
               <Button
                 kind="link"
                 {...SMALL}
+                name="Change the player"
                 text={`Not ${who().name}? Change player`}
                 onPress={() => {
                   void keepMe(undefined)
