@@ -141,9 +141,7 @@ function Who(props: { onFound: (who: Me) => void }) {
         <Text style={[L.title("size", "700"), { color: L.c().ink }]}>Your games of Go</Text>
         <Line text="Type your name on online-go.com, or your player number. Your last games show here, each on its final board." under />
       </View>
-      <View style={{ height: 40, justifyContent: "center", paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: L.c().edge, backgroundColor: L.c().well }}>
-        <TextField value={typed()} onChange={(v) => typed.set(v)} placeholder="Your name on online-go.com" accessibilityLabel="Your name on online-go.com" font={{ ...L.ui("size"), color: L.c().ink }} style={[L.ui("size"), { color: L.c().ink, flex: 1 }]} onSubmit={() => void find()} />
-      </View>
+      <TextField value={typed()} onChange={(v) => typed.set(v)} placeholder="Your name on online-go.com" accessibilityLabel="Your name on online-go.com" font={{ ...L.ui("size"), color: L.c().ink }} style={[L.ui("size"), { color: L.c().ink, height: 40, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: L.c().edge, backgroundColor: L.c().well }]} onSubmit={() => void find()} />
       <View style={{ flexDirection: "row" }}>
         <Button kind="main" grow text={looking() ? "Looking…" : "Show my games"} disabled={looking()} onPress={() => void find()} />
       </View>
