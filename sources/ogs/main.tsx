@@ -92,7 +92,8 @@ function GameTile(props: { game: Game; now: number; side: number }) {
       onPress={() => {
         void openPane("game", { game: g().id }, `Against ${g().opponent}`).catch(() => undefined);
       }}
-      style={{ width: props.side, gap: 6, borderRadius: 6 }}
+      // Its ring goes round the board and the words, in the gap between two games.
+      style={{ width: props.side + 8, margin: -4, padding: 4, gap: 6, borderRadius: 9 }}
     >
       <View style={{ width: props.side, height: props.side, borderRadius: 6, boxShadow: "0px 3px 10px #00000040" }}>
         <If
