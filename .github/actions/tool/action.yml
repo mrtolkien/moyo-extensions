@@ -12,9 +12,9 @@ runs:
     - name: Download the catalog's tool
       shell: bash
       env:
-        TOOL: moyo-catalog-0.104.0-ae7899db-x86_64-linux
-        TOOL_SHA256: ae7899db23308d80ed893bd524d08fec8c2152813145d39e7ef9f2db687a2eb7
-        TAG: tool-ae7899db
+        TOOL: moyo-catalog-0.109.1-b53b0066-x86_64-linux
+        TOOL_SHA256: b53b0066612f94a19f1d55126027046982a6e1ddbf717060a64083d80a255c69
+        TAG: tool-b53b0066
       run: |
         curl -fsSLo "$RUNNER_TEMP/moyo-catalog" "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/$TOOL"
         echo "$TOOL_SHA256  $RUNNER_TEMP/moyo-catalog" | sha256sum -c -
@@ -24,7 +24,7 @@ runs:
       if: inputs.nsh == 'true'
       shell: bash
       env:
-        NSH_VERSION: v0.9.0
+        NSH_VERSION: v0.10.1
       run: |
         curl -fsSL https://nsh.dev/install.sh | sh
         echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
