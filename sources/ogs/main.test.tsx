@@ -2,7 +2,7 @@
 // keeps it in view, a press opens a game's pane, and with no player number it says how to give one. Run here after
 // `just extension-kit extensions/ogs`: `nsh test main.test.tsx`.
 import { expect, open, test } from "nsh/test";
-import { game, host } from "./host.fixture";
+import { game, host, keysOf } from "./host.fixture";
 import { tilesOf } from "./main";
 
 const hundred = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`games/${93251400 - i}`, game(i)]));
@@ -152,4 +152,18 @@ test("a_link_to_a_game_becomes_its_board", async () => {
   const card = linked[0]!.card as { title: string; text: string; component: string; fullWidth: boolean; ratio: number; props: { size: number; moves: string; move: number } };
   expect([card.title, card.text, card.component, card.fullWidth, card.ratio]).toEqual(["Kumo against Leetcat", "Black won by 36.5 points", "board", true, 0.9]);
   expect(card.props).toEqual({ size: 9, moves: "eeccgg", move: 3 });
+});
+
+test("down_marks_the_newest_game_and_return_opens_the_marked_one", async () => {
+  const app = await open("./main.tsx", { width: 400, height: 900, host: host({ records: hundred }), network: {} });
+  await app.waitFor("text:Your games · 100");
+  expect(keysOf(app.host.calls())).toEqual({ up: "pick", down: "pick", enter: "open" });
+  const marked = (name: string) => !!app.accessibility(`label:${name}, Won by 36.5 points`)?.selected;
+  await app.host.send("key", { key: "down" });
+  await app.waitUntil(() => marked("Against Leetcat"));
+  await app.host.send("key", { key: "down" });
+  await app.waitUntil(() => marked("Against Player 1"));
+  await app.host.send("key", { key: "enter" });
+  await app.waitUntil(() => app.host.calls().some((c) => c.name === "ext.pane"));
+  expect(JSON.parse(String(app.host.calls().find((c) => c.name === "ext.pane")!.data)).props).toEqual({ game: 93251399 });
 });

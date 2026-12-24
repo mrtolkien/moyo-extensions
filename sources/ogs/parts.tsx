@@ -99,6 +99,7 @@ export function Glass(props: { name: string; text?: string; icon?: IconName; sha
   return (
     <Press
       name={props.name}
+      small
       onPress={() => props.onPress()}
       style={{
         // `wide`: its width where a narrow pane leaves it less than a button's (the kit's press part sizes itself, so no flex reaches it).

@@ -147,3 +147,35 @@ test("the_share_button_beside_the_main_one_asks_which_chat", async () => {
   const card = JSON.parse(String(app.host.calls().find((c) => c.name === "ext.card")!.data));
   expect([card.pick, card.component, card.ratio]).toEqual([true, "board", 0.9]);
 });
+
+test("the_keys_step_the_game_change_its_line_and_share_the_move", async () => {
+  const { game, keysOf } = await import("./host.fixture");
+  const h = host({ records: { "games/93251400": game(0, GAME), "study/93251400/head": { generation: 1, pieces: 1 }, "study/93251400/g1/0000": JSON.stringify({ marks: {}, notes: {}, branches: [{ id: "v1", parent: "", at: 30, moves: "aaab" }] }) }, chat: "Lolly" });
+  const app = await open("./game.tsx", { width: 500, height: 1000, host: { ...h, params: { view: "game", props: { game: 93251400 } } }, network: {} });
+  await app.waitFor("text:Move 86 of 86");
+  const press = async (key: string, shows: string) => {
+    await app.host.send("key", { key });
+    await app.waitFor(`text:${shows}`);
+  };
+  await press("right", "Move 86 of 86");
+  await press("left", "Move 85 of 86");
+  await press("pageup", "Move 75 of 86");
+  await press("pagedown", "Move 85 of 86");
+  await press("home", "Move 0 of 86");
+  // The variation leaves the game after move 30: down goes to its first own move, and up to the game's at that move.
+  await press("down", "Move 31 of 32");
+  await press("down", "Move 31 of 32");
+  await press("up", "Move 31 of 86");
+  await press("end", "Move 86 of 86");
+  expect(keysOf(app.host.calls())).toEqual({ left: "move", right: "move", up: "branch", down: "branch", enter: "share", pageup: "ten moves", pagedown: "ten moves", home: "ends", end: "ends" });
+  await app.host.send("key", { key: "enter" });
+  await app.waitUntil(() => app.host.calls().some((c) => c.name === "ext.card"));
+  expect(JSON.parse(String(app.host.calls().find((c) => c.name === "ext.card")!.data)).title).toBe("Move 86 · against Leetcat");
+});
+
+test("a_game_with_no_variation_names_no_key_for_its_branches", async () => {
+  const { game, keysOf } = await import("./host.fixture");
+  const app = await open("./game.tsx", { width: 500, height: 1000, host: { ...host({ records: { "games/93251400": game(0, GAME) } }), params: { view: "game", props: { game: 93251400 } } }, network: {} });
+  await app.waitFor("text:Move 86 of 86");
+  expect(Object.keys(keysOf(app.host.calls()))).toEqual(["left", "right", "enter", "pageup", "pagedown", "home", "end"]);
+});

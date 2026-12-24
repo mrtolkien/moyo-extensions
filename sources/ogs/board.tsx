@@ -3,7 +3,7 @@
 // shows under the bar and a press on it goes to a move, as in the game's pane. It only shows: nothing it does reaches anyone
 // else, and Moyo grants a chat's component no call that would. Its values come with the card (`paneProps()`, `card.ts`).
 import { signal, View } from "nsh";
-import { paneProps, start } from "moyo/kit";
+import { keys, paneProps, start } from "moyo/kit";
 import { type BoardProps, PAD, treeOf, underOf } from "./card";
 import { type Mark, replay } from "./go";
 import { GoBoard } from "./goban";
@@ -30,6 +30,9 @@ export function SharedBoard(props: { board: BoardProps }) {
     const on = nextOf(tree, here)[0];
     if (on) go({ line: on.id, move: here.move + 1 });
   };
+  const before = () => go({ line: at().line, move: at().move - 1 });
+  // Moyo gives a board in a chat these two, while its message is selected.
+  keys({ left: { word: "move", label: "The move before", run: before }, right: { word: "move", label: "The move after", run: next } });
   const words = () => (keyOf(at()) === keyOf(settle(tree, shared)) ? `Move ${at().move}, as shared` : `Move ${at().move} of ${endOf(tree, at().line)}`);
   return (
     <View style={{ flex: 1, alignItems: "center" }} onLayout={(e) => side.set(Math.max(0, Math.min(e.bounds.size.width, e.bounds.size.height - under)))}>
@@ -39,7 +42,7 @@ export function SharedBoard(props: { board: BoardProps }) {
       {/* What the frame's height leaves under the board is shared above and under the bar: the bar never sits against the board with empty room under it. */}
       <View style={{ flex: 1, alignSelf: "stretch", justifyContent: "center", gap: PAD, paddingHorizontal: PAD, paddingVertical: PAD }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Glass text="‹" name="The move before" onPress={() => go({ line: at().line, move: at().move - 1 })} />
+          <Glass text="‹" name="The move before" onPress={before} />
           <View style={{ flex: 1 }}>
             <Line text={words()} bold center lines={1} />
           </View>

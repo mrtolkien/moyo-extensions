@@ -2,19 +2,20 @@
 // buttons (the arrows at its sides, OGS's own tools between them), the tree of the moves with the variations that the
 // person played, and a note at a move, all
 // kept with the game on every device of theirs (`study.ts`). A stone played on the board starts a variation, or goes on
-// with the one shown. The left and right arrows step through the moves, as on OGS. The main button shares the board at
+// with the one shown. The left and right arrows step through the moves, as on OGS, and up and down change the line
+// shown (`keys` of the kit). The main button shares the board at
 // the place shown, with its tree, in the chat in use; the button beside it asks which chat. The card carries a still
 // picture, and OGS's `board` component draws it live on the devices of members who agreed.
 import { Scroll, signal, View } from "nsh";
 import { Input } from "nsh/base";
-import { Button, chatInUse, look, paneProps, shareCard, start } from "moyo/kit";
+import { Button, chatInUse, keys, look, paneProps, shareCard, start } from "moyo/kit";
 import { fetchMoves, type Game, keepMoves, keptGame } from "./api";
 import { boardProps, ratioOf } from "./card";
 import { type At, legal, type Mark, type Move, movesOfLetters, other, replay, type Stone } from "./go";
 import { GoBoard, stillOf } from "./goban";
 import { BUTTON, Chip, Glass, Group, Line, type Shape, sideIn, SMALL } from "./parts";
 import { emptyStudy, loadStudy, saveStudy, type Study } from "./study";
-import { endOf, keyOf, layout, movesOf, nextOf, playAt, settle, type Spot, type Tree, treeHeight } from "./tree";
+import { endOf, keyOf, layout, lineBeside, movesOf, nextOf, playAt, settle, type Spot, type Tree, treeHeight } from "./tree";
 import { TreeView } from "./treeview";
 
 /** What a press on the board puts: a stone of a variation, or a mark. */
@@ -167,6 +168,26 @@ function GamePane(props: { id: number }) {
     }
   };
 
+  const act = (word: string, label: string, run: () => void) => ({ word, label, run });
+  const to = (move: number) => go({ line: at().line, move });
+  const beside = (by: 1 | -1) => at.set(settle(tree(), lineBeside(tree(), at(), by) ?? at()));
+  const varied = () => tree().branches.length > 0;
+  keys(() =>
+    game()
+      ? {
+          left: act("move", "The move before", () => step(-1)),
+          right: act("move", "The move after", () => step(1)),
+          up: varied() ? act("branch", "The branch above", () => beside(-1)) : undefined,
+          down: varied() ? act("branch", "The branch below", () => beside(1)) : undefined,
+          enter: act("share", "Share the board at this move", () => void share(false)),
+          pageup: act("ten moves", "Ten moves back", () => to(at().move - 10)),
+          pagedown: act("ten moves", "Ten moves on", () => to(at().move + 10)),
+          home: act("ends", "The empty board", () => to(0)),
+          end: act("ends", "The last move", () => to(end())),
+        }
+      : {},
+  );
+
   return (
     <If when={game() !== undefined} else={<View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Line text="Opening the game…" under /></View>}>
       <If when={game()} else={<View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 8 }}><Line text="This game is not kept here" bold center /><Line text="Open it again from the list of your games." under center /></View>}>
@@ -180,9 +201,7 @@ function GamePane(props: { id: number }) {
               <Chip text={g().result} colour={g().won ? L.c().success : L.c().danger} bold />
             </View>
             <View
-              focusable
               accessibilityLabel={`The board at move ${at().move}`}
-              onKeyDown={(e: { key: string }) => (e.key === "ArrowLeft" ? step(-1) : e.key === "ArrowRight" ? step(1) : undefined)}
               onLayout={(e) => {
                 width = e.bounds.size.width;
               }}
