@@ -27,6 +27,7 @@
       "changes": [
         "It is now called YT Playlist, a name that fits its tab on a phone."
       ]
-    }
+    },
+    { "name": "1.3", "commit": "678ae4051497b8d9a0577c00d05ad465b3ee491d", "changes": ["Up, down and Return pick and open a row, with no click first (from the Moyo after 0.108.2)."] }
   ]
 }
