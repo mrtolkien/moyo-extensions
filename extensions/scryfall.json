@@ -34,6 +34,15 @@
         "On a phone the card takes the chat's whole width, with its name and its tabs across it.",
         "A card sent by an earlier version shows its rules text alone, as before."
       ]
+    },
+    {
+      "name": "1.4",
+      "commit": "81b9be26b2c6f662044ea63942179449be6a394b",
+      "changes": [
+        "The card's picture is larger and leads the card, which is as tall as it. \"Show more\" opens a text that is longer.",
+        "Versions starts with the printing that was shared and its prices. The other sets follow, each with its code in the colour of its rarity.",
+        "The rules text is smaller, so that more of it shows at once, with more room between its paragraphs."
+      ]
     }
   ]
 }
