@@ -1,12 +1,12 @@
 // Scryfall's card of a link, on a stand-in host and a stand-in network: `onLink` asks Scryfall's API as the writer writes, and
 // gives the card with its picture, its printing, its prices, its legality and the other sets that it was printed in; the
-// component draws the name and the cost beside the picture, and its tabs show the type and the rules text without reminder
-// text, the versions with their prices, or the legality, in one room that never changes its height. The cards are Scryfall's
+// component is as tall as its picture whatever the tab, with the name, the cost and the tabs beside it: the type and the rules
+// text without reminder text, the versions with their prices, or the legality. "Show more" makes room for a view that is cut. The cards are Scryfall's
 // answers of 2026-12-19 and 2026-12-21, cut to the fields that the card reads.
 import { expect, open, test } from "nsh/test";
 import { type Answer, type Card, cardOfAddress, cardOfAnswer, factsOfAnswer, MOST_VERSIONS, type PrintsAnswer, rulesOf, versionsOfSearch } from "./api";
-import { partsOf, phoneCard, pictureWidth, viewsOf } from "./card";
-import { dayWords, grouped, priceRows, printingLine } from "./facts";
+import { partsOf, phoneCard, pictureHeight, pictureWidth, viewsOf } from "./card";
+import { dayWords, grouped, priceRows } from "./facts";
 import { symbolOf } from "./symbols";
 
 /** The fields of a printing that every format list of Scryfall's has, beside the seven that the card reads. */
@@ -31,7 +31,7 @@ const CRYPTIC = {
 const CRYPTIC_PRINTS = {
   has_more: false,
   data: [
-    { set: "trc", set_name: "Star Trek Commander", released_at: "2026-11-13", prices: { usd: "0.93", eur: "1.73", tix: "0.20" } },
+    { set: "trc", set_name: "Star Trek Commander", released_at: "2026-11-13", rarity: "rare", prices: { usd: "0.93", eur: "1.73", tix: "0.20" } },
     { set: "trc", set_name: "Star Trek Commander", released_at: "2026-11-13", prices: { usd: "2.20", eur: "4.45", tix: "0.02" } },
     { set: "sld", set_name: "Secret Lair Drop", released_at: "2025-10-13", prices: { usd: null, eur: null, tix: null } },
     { set: "fca", set_name: "Final Fantasy: Through the Ages", released_at: "2025-06-13", prices: { usd: "5.25", eur: "4.86", tix: "0.38" } },
@@ -90,7 +90,7 @@ const LOTUS_PRINTS = {
     { set: "ydmu", set_name: "Alchemy: Dominaria", released_at: "2022-10-05", prices: { usd: null, eur: null, tix: null } },
     { set: "ovnt", set_name: "Vintage Championship", released_at: "2017-10-19", prices: { usd: null, eur: null, tix: null } },
     { set: "prm", set_name: "Magic Online Promos", released_at: "2014-10-17", prices: { usd: null, eur: null, tix: null } },
-    { set: "vma", set_name: "Vintage Masters", released_at: "2014-06-16", prices: { usd: null, eur: null, tix: "63.33" } },
+    { set: "vma", set_name: "Vintage Masters", released_at: "2014-06-16", rarity: "bonus", prices: { usd: null, eur: null, tix: "63.33" } },
     { set: "ovnt", set_name: "Vintage Championship", released_at: "2003-07-24", prices: { usd: null, eur: null, tix: null } },
     { set: "o90p", set_name: "Oversized 90's Promos", released_at: "1996-07-01", prices: { usd: null, eur: null, tix: null } },
     { set: "cei", set_name: "Intl. Collectors' Edition", released_at: "1993-12-10", prices: { usd: null, eur: "3025.73", tix: null } },
@@ -196,11 +196,10 @@ test("the_component_draws_the_card_and_asks_for_its_height", async () => {
     host: { params: { props, picture: "data:image/jpeg;base64,SlBFRw==" }, handlers: { "ext.size": (data: unknown) => (sizes.push((JSON.parse(String(data)) as { height: number }).height), "null") } },
   });
   await app.waitFor("text:Atraxa, Grand Unifier");
-  await app.waitFor("text:7/7");
   expect(app.shows("label:{G}")).toBe(true);
   await app.waitUntil(() => sizes.length > 0);
-  // No shorter than its picture of 200 points, and its 12 points of room above and below.
-  expect(sizes.at(-1)! >= 224).toBe(true);
+  // As tall as its picture of 252 points, with its 12 points of room above and below.
+  await app.waitUntil(() => sizes.at(-1) === 276);
 });
 
 test("a_line_of_rules_text_splits_into_its_words_and_its_symbols", () => {
@@ -256,7 +255,6 @@ test("prices_and_a_printing_read_as_a_person_reads_them", () => {
   expect(priceRows({ usd: "17.11", usdFoil: "21.28", on: "2026-12-21" }).map((row) => row.amount)).toEqual(["$17.11", "$21.28"]);
   expect([grouped("0.85"), grouped("1234567.5"), grouped("999")]).toEqual(["0.85", "1,234,567.5", "999"]);
   expect([dayWords("2026-12-21"), dayWords("2027-01-05"), dayWords("soon")]).toEqual(["21 December 2026", "5 January 2027", "soon"]);
-  expect(printingLine({ set: "Phyrexia: All Will Be One", code: "one", number: "196", rarity: "mythic", released: "2023-02-10" })).toBe("ONE #196 · Mythic rare · 2023");
 });
 
 test("the_other_sets_come_once_each_newest_first_with_their_lowest_price", () => {
@@ -265,6 +263,8 @@ test("the_other_sets_come_once_each_newest_first_with_their_lowest_price", () =>
   expect(lotus.sets.map((v) => v.code)).toEqual(["ovnt", "30a", "ydmu", "prm", "vma", "o90p", "cei", "ced"]);
   expect([lotus.more, lotus.over]).toEqual([2, undefined]);
   expect(lotus.sets[0]).toEqual({ set: "Vintage Championship", code: "ovnt", year: "2023" });
+  // Each has its rarity there, when Scryfall gives it.
+  expect(lotus.sets.find((v) => v.code === "vma")).toEqual({ set: "Vintage Masters", code: "vma", year: "2014", rarity: "bonus", price: "63.33 tix" });
   // The lowest of several prices is "from"; dollars first, then euros, then tix.
   expect(lotus.sets.map((v) => v.price ?? "")).toEqual(["", "from €2,277.81", "", "", "63.33 tix", "", "€3,025.73", "$1,800.00"]);
   // Past Scryfall's first page, the list says so.
@@ -276,15 +276,16 @@ test("the_other_sets_come_once_each_newest_first_with_their_lowest_price", () =>
 test("a_card_with_its_sets_stays_far_under_the_8_kb_of_props", () => {
   expect(JSON.stringify(lotusCard()).length < 2048).toBe(true);
   // Even with the longest names, eight sets stay small: the list is cut at eight.
-  const long = { data: Array.from({ length: 175 }, (_, i) => ({ set: `s${i}`, set_name: "A".repeat(60), released_at: "2020-01-01", prices: { usd: "12345.67" } })) };
+  const long = { data: Array.from({ length: 175 }, (_, i) => ({ set: `s${i}`, set_name: "A".repeat(60), released_at: "2020-01-01", rarity: "mythic", prices: { usd: "12345.67" } })) };
   const card = { ...cardOfAnswer(ATRAXA as Answer, "2026-12-21")!.card, versions: versionsOfSearch(long as PrintsAnswer, "one") };
   expect([card.versions.sets.length, card.versions.more, JSON.stringify(card).length < 8 * 1024]).toEqual([MOST_VERSIONS, 175 - MOST_VERSIONS, true]);
 });
 
 test("a_phones_card_takes_a_smaller_picture_and_keeps_its_words_on_the_right", () => {
-  // A phone's card: 302 points in a chat of a phone of 375, 329 of an iPhone of 402, 357 of one of 430. The words keep 190 points
-  // beside a picture of 80 to 110 points. 478, a computer's card: the full picture.
-  expect([pictureWidth(302), pictureWidth(329), pictureWidth(357), pictureWidth(399), pictureWidth(400), pictureWidth(478)]).toEqual([80, 103, 110, 110, 144, 144]);
+  // A phone's card: 302 points in a chat of a phone of 375, 329 of an iPhone of 402, 390 at a phone's whole width. The tabs keep
+  // 166 points beside a picture of 100 to 150 points. 478, a computer's card: the full picture.
+  expect([302, 329, 354, 390, 399, 400, 478].map(pictureWidth)).toEqual([100, 127, 150, 150, 150, 180, 180]);
+  expect([pictureHeight(180), pictureHeight(150)]).toEqual([252, 210]);
   expect([phoneCard(329), phoneCard(399), phoneCard(400), phoneCard(478), phoneCard(0)]).toEqual([true, true, false, false, false]);
 });
 
@@ -300,59 +301,96 @@ async function componentOf(props: unknown, width = 480, look?: { touch: boolean 
   return { app, sizes };
 }
 
-for (const width of [302, 329, 478]) {
-  test(`the_tabs_show_the_versions_and_the_legality_in_the_cards_own_room_${width}`, async () => {
-    const { app, sizes } = await componentOf(lotusCard(), width);
-    await app.waitFor("text:Black Lotus");
-    // The view's words are right of the picture, at every width. The name and the tabs are too on a computer; on a phone they
-    // go across the card, over the picture, and no tab's word is cut.
-    const picture = pictureWidth(width);
-    await app.waitUntil(() => app.layout("text:Artifact")!.x > 12 + picture);
-    for (const text of ["text:Black Lotus", "text:Oracle", "text:Versions", "text:Legality"]) {
-      const at = app.layout(text)!;
-      expect([phoneCard(width) ? at.x >= 12 : at.x > 12 + picture, at.x + at.width <= width - 12, at.clipped]).toEqual([true, true, false]);
+for (const width of [329, 354, 390, 478]) {
+  test(`the_card_is_as_tall_as_its_picture_in_each_tab_${width}`, async () => {
+    // Atraxa's name takes two lines on the narrowest of them: that card grows, as the last test says.
+    for (const card of width < 350 ? [lotusCard()] : [lotusCard(), cardOfAnswer(ATRAXA as Answer, "2026-12-21")!.card]) {
+      const { app, sizes } = await componentOf(card, width);
+      const tall = pictureHeight(pictureWidth(width)) + 24;
+      await app.waitUntil(() => sizes.at(-1) === tall);
+      // The tabs always show, right of the picture, and no word of them is cut.
+      for (const text of ["text:Oracle", "text:Versions", "text:Legality"]) {
+        const at = app.layout(text)!;
+        expect([at.x > 12 + pictureWidth(width), at.x + at.width <= width - 12, at.clipped]).toEqual([true, true, false]);
+      }
+      // "Oracle" first, and the prices in "Versions" alone.
+      expect([app.shows(`text:${card.type}`), app.shows(`text:${card.printing!.set}`), app.texts().some((text) => /[$€]/.test(text))]).toEqual([true, false, false]);
+      await app.press("text:Versions");
+      await app.waitFor(`text:${card.printing!.set}`);
+      expect(app.shows(`text:${card.type}`)).toBe(false);
+      await app.press("text:Legality");
+      await app.waitFor("text:Standard");
+      await app.wait(50);
+      expect(sizes.at(-1)).toBe(tall);
     }
-    if (phoneCard(width)) expect(app.layout("text:Legality")!.y < app.layout("text:Artifact")!.y).toBe(true);
-    // "Oracle" first: the type and the rules text, and the other views hidden.
-    expect([app.shows("text:Artifact"), app.texts().some((text) => text.includes("Sacrifice this artifact"))]).toEqual([true, true]);
-    expect(app.shows("text:Limited Edition Alpha")).toBe(false);
-    await app.wait(50);
-    const height = sizes.at(-1)!;
-
-    await app.press("text:Versions");
-    await app.waitFor("text:Limited Edition Alpha");
-    expect(["text:LEA #232 · Rare · 1993", "text:€33,768.47 · 491.06 tix", "text:Also printed in", "text:Vintage Championship"].map((s) => app.shows(s))).toEqual([true, true, true, true]);
-    // The type belongs to "Oracle" alone.
-    expect(app.shows("text:Artifact")).toBe(false);
-    await app.wait(50);
-    expect(sizes.at(-1)).toBe(height);
-
-    await app.press("text:Legality");
-    await app.waitFor("label:Legacy: banned");
-    expect(["label:Vintage: restricted", "label:Commander: banned", "label:Modern: not legal", "label:Standard: not legal"].map((s) => app.shows(s))).toEqual([true, true, true, true]);
-    // Banned and restricted say it in words too, not by their colour alone.
-    expect([app.shows("text:Banned"), app.shows("text:Restricted")]).toEqual([true, true]);
-    expect([app.shows("text:Artifact"), app.shows("text:Limited Edition Alpha")]).toEqual([false, false]);
-    await app.wait(50);
-    expect(sizes.at(-1)).toBe(height);
-
-    await app.press("text:Oracle");
-    await app.waitFor("text:Artifact");
-    // The card never changed its height, and stayed within Moyo's 480 points.
-    await app.wait(50);
-    expect([sizes.at(-1), height <= 480]).toEqual([height, true]);
   });
 }
 
-test("a_long_rules_text_on_a_phone_stays_within_the_card_and_scrolls", async () => {
-  // Atraxa's rules text, in a phone's column beside the picture, with a longer text still: the card stops at 480 points.
-  const long = { ...cardOfAnswer(ATRAXA as Answer, "2026-12-21")!.card, text: `${rulesOf(ATRAXA.oracle_text)}\n${rulesOf(ATRAXA.oracle_text)}` };
-  const { app, sizes } = await componentOf(long, 302);
-  await app.waitFor("text:7/7");
+test("cryptic_commands_rules_show_whole_beside_the_picture_on_a_computer", async () => {
+  const { app, sizes } = await componentOf(cardOfAnswer(CRYPTIC as Answer, "2026-12-21")!.card, 478);
+  await app.waitUntil(() => sizes.at(-1) === 276);
   await app.wait(50);
-  expect(sizes.at(-1)! <= 480).toBe(true);
-  // The power and toughness, at its end, is in the scroll, below the card's edge until the person scrolls.
-  expect(app.layout("text:7/7")!.clipped).toBe(true);
+  expect([app.layout("text:• Draw a card.")!.clipped, app.shows("label:Show more"), sizes.at(-1)]).toEqual([false, false, 276]);
+  // Two paragraphs stand clearly further apart than two lines of one: the third is two lines tall.
+  const [counter, back, tap] = ["• Counter target spell.", "• Return target permanent to its owner's hand.", "• Tap all creatures your opponents control."].map((line) => app.layout(`text:${line}`)!);
+  const line = counter!.height;
+  expect([Math.round(back!.height / line), tap!.y - (back!.y + back!.height) >= line * 0.3]).toEqual([2, true]);
+});
+
+test("the_legality_shows_whole_beside_the_picture_on_a_computer", async () => {
+  const { app } = await componentOf(lotusCard());
+  await app.press("text:Legality");
+  await app.waitFor("label:Legacy: banned");
+  expect(["label:Vintage: restricted", "label:Commander: banned", "label:Modern: not legal", "label:Standard: not legal"].map((s) => app.shows(s))).toEqual([true, true, true, true]);
+  // Banned and restricted say it in words too, not by their colour alone.
+  expect([app.shows("text:Banned"), app.shows("text:Restricted"), app.layout("text:Pauper")!.clipped, app.shows("label:Show more")]).toEqual([true, true, false, false]);
+});
+
+for (const width of [354, 478]) {
+  test(`show_more_makes_room_for_the_versions_and_show_less_takes_it_back_${width}`, async () => {
+    const { app, sizes } = await componentOf(lotusCard(), width);
+    await app.press("text:Versions");
+    await app.waitFor("label:Show more");
+    await app.wait(50);
+    const rest = sizes.at(-1)!;
+    await app.press("label:Show more");
+    await app.waitFor("label:Show less");
+    await app.waitUntil(() => sizes.at(-1)! > rest);
+    expect(sizes.at(-1)! <= 480).toBe(true);
+    // The printing that was sent, with its code and each price in a pill; then each other set, its price at the right edge.
+    expect(["text:Limited Edition Alpha", "text:LEA", width < 400 ? "text:Rare\n1993 · #232" : "text:Rare · 1993 · #232", "text:€33,768.47", "text:491.06 tix", "text:Also printed in"].map((s) => app.shows(s))).toEqual([true, true, true, true, true, true]);
+    expect(app.shows("label:30th Anniversary Edition, 2022, from €2,277.81")).toBe(true);
+    const [name, code, price] = [app.layout("text:30th Anniversary Edition")!, app.layout("text:30A")!, app.layout("text:€2,277.81")!];
+    expect([code.y > name.y, code.x < price.x, Math.abs(price.x + price.width - (width - 12)) <= 1]).toEqual([true, true, true]);
+    await app.press("label:Show less");
+    await app.waitUntil(() => sizes.at(-1) === rest);
+  });
+}
+
+test("a_short_text_has_no_show_more_and_a_long_one_opens_whole", async () => {
+  const short = await componentOf(lotusCard());
+  await short.app.waitFor("text:Artifact");
+  await short.app.wait(50);
+  expect(short.app.shows("label:Show more")).toBe(false);
+  const { app, sizes } = await componentOf(cardOfAnswer(ATRAXA as Answer, "2026-12-21")!.card);
+  await app.waitFor("label:Show more");
+  await app.press("label:Show more");
+  await app.waitFor("label:Show less");
+  await app.waitUntil(() => sizes.at(-1)! > 276);
+  await app.wait(50);
+  // Its end, the power and toughness, is in the card.
+  expect([app.layout("text:7/7")!.clipped, sizes.at(-1)! <= 480]).toEqual([false, true]);
+});
+
+test("a_text_longer_than_the_tallest_card_scrolls_in_it", async () => {
+  const long = { ...cardOfAnswer(ATRAXA as Answer, "2026-12-21")!.card, text: Array.from({ length: 4 }, () => rulesOf(ATRAXA.oracle_text)).join("\n") };
+  const { app, sizes } = await componentOf(long, 302);
+  await app.waitFor("label:Show more");
+  await app.press("label:Show more");
+  await app.waitFor("label:Show less");
+  await app.waitUntil(() => sizes.at(-1)! > 470);
+  const less = app.layout("label:Show less")!;
+  expect([sizes.at(-1)! <= 480, app.layout("text:7/7")!.clipped, less.y + less.height <= sizes.at(-1)! - 11]).toEqual([true, true, true]);
 });
 
 test("a_card_of_an_earlier_version_shows_its_rules_text_with_no_tabs", async () => {
@@ -360,8 +398,17 @@ test("a_card_of_an_earlier_version_shows_its_rules_text_with_no_tabs", async () 
   const props = { name: "Atraxa, Grand Unifier", mana: "{3}{G}{W}{U}{B}", type: "Legendary Creature — Phyrexian Angel", text: rulesOf(ATRAXA.oracle_text), pt: "7/7" };
   expect(viewsOf(props)).toEqual(["oracle"]);
   const { app } = await componentOf(props);
-  await app.waitFor("text:7/7");
+  await app.waitFor("label:Show more");
   expect([app.shows("text:Oracle"), app.shows("text:Versions"), app.shows("text:Legality"), app.shows("text:Legendary Creature — Phyrexian Angel")]).toEqual([false, false, false, true]);
+});
+
+test("versions_sent_by_1_3_show_with_no_rarity", async () => {
+  const { app } = await componentOf({ ...lotusCard(), versions: { sets: [{ set: "Vintage Masters", code: "vma", year: "2014", price: "63.33 tix" }], more: 2 } });
+  await app.press("text:Versions");
+  await app.waitFor("label:Show more");
+  await app.press("label:Show more");
+  await app.waitFor("label:Vintage Masters, 2014, 63.33 tix");
+  expect(app.shows("text:And 2 more sets on Scryfall.")).toBe(true);
 });
 
 test("a_printing_with_no_price_and_no_other_set_says_so_in_its_view", async () => {
@@ -384,4 +431,12 @@ test("under_a_finger_the_tabs_are_32_points_thick_and_take_a_press_over_44", asy
   const legality = app.layout("text:Legality")!;
   await app.press("text:Legality", { position: { x: 8, y: tabs.y + tabs.height + 5 - legality.y } });
   await app.waitFor("label:Legacy: banned");
+});
+
+test("on_the_narrowest_phone_a_long_name_makes_the_card_taller_and_never_pushes_the_button_out", async () => {
+  const { app, sizes } = await componentOf({ ...lotusCard(), name: "Fable of the Mirror-Breaker", mana: "{2}{R}", text: rulesOf(ATRAXA.oracle_text) }, 302);
+  await app.waitFor("label:Show more");
+  await app.wait(50);
+  const button = app.layout("label:Show more")!;
+  expect([button.y + button.height <= sizes.at(-1)! - 11, button.clipped]).toEqual([true, false]);
 });

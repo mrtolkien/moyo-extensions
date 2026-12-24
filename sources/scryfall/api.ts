@@ -167,6 +167,7 @@ interface Print {
   set?: string;
   set_name?: string;
   released_at?: string;
+  rarity?: string;
   prices?: { usd?: string | null; eur?: string | null; tix?: string | null };
 }
 
@@ -181,7 +182,7 @@ export const MOST_VERSIONS = 8;
 
 /**
  * The sets of a card's printings, newest first, each once, without `own`, the set of the printing that was sent: each with
- * its name, code and year, and its lowest price in dollars, else in euros, else in tix ("from" when several of its printings
+ * its name, code, year and rarity, and its lowest price in dollars, else in euros, else in tix ("from" when several of its printings
  * have one). `MOST_VERSIONS` at most; `more` counts the others, and `over` says that Scryfall's list went on past its page.
  */
 export function versionsOfSearch(answer: PrintsAnswer, own: string): Versions {
@@ -192,7 +193,7 @@ export function versionsOfSearch(answer: PrintsAnswer, own: string): Versions {
   }
   const all: Version[] = [...sets.entries()].map(([code, prints]) => {
     const first = prints[0]!;
-    return { set: first.set_name!, code, ...(first.released_at ? { year: first.released_at.slice(0, 4) } : {}), ...priceOfPrints(prints) };
+    return { set: first.set_name!, code, ...(first.released_at ? { year: first.released_at.slice(0, 4) } : {}), ...(first.rarity ? { rarity: first.rarity } : {}), ...priceOfPrints(prints) };
   });
   return { sets: all.slice(0, MOST_VERSIONS), more: Math.max(0, all.length - MOST_VERSIONS), ...(answer.has_more ? { over: true } : {}) };
 }

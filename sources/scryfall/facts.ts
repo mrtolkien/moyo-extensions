@@ -42,11 +42,13 @@ export interface Prices {
 /** An amount as Scryfall writes it, `33768.47`, with its thousands apart: `33,768.47`. */
 export const grouped = (amount: string): string => amount.replace(/^\d+/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, ","));
 
-/** Another set that the card was printed in: its name and code, its year, and its lowest price there when Scryfall gives one. */
+/** Another set that the card was printed in: its name and code, its year, its rarity there, and its lowest price there when Scryfall gives one. */
 export interface Version {
   set: string;
   code: string;
   year?: string;
+  /** Scryfall's word, `mythic`: none in a card sent before 1.4. */
+  rarity?: string;
   /** As a person reads it: `$6.29`, `from €3.95`, `0.13 tix`. */
   price?: string;
 }
@@ -83,11 +85,6 @@ export function dayWords(day: string): string {
 export function rarityWords(rarity: string): string {
   if (rarity === "mythic") return "Mythic rare";
   return rarity === "" ? "" : rarity[0]!.toUpperCase() + rarity.slice(1);
-}
-
-/** The line under a printing's set: `ONE #196 · Mythic rare · 2023`. */
-export function printingLine(p: Printing): string {
-  return [`${p.code.toUpperCase()} #${p.number}`, rarityWords(p.rarity), p.released?.slice(0, 4)].filter((part) => !!part).join(" · ");
 }
 
 /** A standing as a person reads it. */
