@@ -86,6 +86,10 @@ test("a_match_shows_its_players_and_goes_in_the_chat_as_a_card", async () => {
   await app.press("text:Share with Ben");
   await app.waitUntil(() => last(app.host.calls(), "ext.card") !== undefined);
   expect(last(app.host.calls(), "ext.card")).toMatchObject({ title: "Victory · Ahri 9/1/4", component: "match", links: [{ url: MATCH }] });
+  // The small button beside it asks which chat.
+  expect(app.shows("text:Another chat")).toBe(false);
+  await app.press("label:Share in another chat");
+  await app.waitUntil(() => (last(app.host.calls(), "ext.card") as { pick?: boolean }).pick === true);
 });
 
 test("the_players_of_one_lane_face_each_other_once_all_roles_are_known", () => {
@@ -125,6 +129,8 @@ test("a_tier_list_is_shared_as_it_was_chosen", async () => {
   await app.press("text:Share with Ben");
   await app.waitUntil(() => last(app.host.calls(), "ext.card") !== undefined);
   expect(last(app.host.calls(), "ext.card")).toMatchObject({ title: "All roles · Diamond+", component: "tiers", links: [{ url: "https://lolalytics.com/lol/tierlist/?tier=diamond_plus" }] });
+  await app.press("label:Share in another chat");
+  await app.waitUntil(() => (last(app.host.calls(), "ext.card") as { pick?: boolean }).pick === true);
 });
 
 test("a_tier_list_out_of_reach_says_so_and_asks_again", async () => {
