@@ -23,7 +23,7 @@ jobs:
       - name: Build each extension twice
         run: |
           nsh --version
-          for folder in sources/tolkhome sources/github; do
+          for folder in sources/scryfall sources/ogs; do
             first=$(moyo-catalog build "$folder" | cut -d' ' -f1)
             second=$(moyo-catalog build "$folder" | cut -d' ' -f1)
             echo "$first  $folder"
