@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "sumo",
+  "name": "Sumo",
+  "icon": "circle-dot",
+  "code": "typescript",
+  "place": "none",
+  "hosts": [{ "host": "www.sumo.or.jp", "why": "To read the ranking or the day's matches that the link names" }],
+  "components": { "banzuke": "banzuke.tsx", "torikumi": "torikumi.tsx" },
+  "links": [
+    { "pattern": "https://{www.}?sumo.or.jp/EnHonbashoBanzuke/index{/}?", "shows": "the sumo ranking", "component": "banzuke" },
+    { "pattern": "https://{www.}?sumo.or.jp/ResultBanzuke/table{/}?", "shows": "the sumo ranking", "component": "banzuke" },
+    { "pattern": "https://{www.}?sumo.or.jp/EnHonbashoMain/torikumi/:division/:day{/}?", "shows": "the day's sumo matches", "component": "torikumi" },
+    { "pattern": "https://{www.}?sumo.or.jp/ResultData/torikumi/:division/:day{/}?", "shows": "the day's sumo matches", "component": "torikumi" }
+  ]
+}
