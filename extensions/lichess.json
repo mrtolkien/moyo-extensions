@@ -1,0 +1,16 @@
+{
+  "id": "lichess",
+  "author": "Tolki",
+  "about": "Your games of chess on Lichess beside every chat, each one open in its own pane, and boards to share in a chat.",
+  "repository": "https://github.com/mrtolkien/moyo-extensions",
+  "folder": "sources/lichess",
+  "versions": [
+    {
+      "name": "1.0",
+      "commit": "ef7299e07939db36d02b34a4342cc3942864e6b9",
+      "changes": [
+        "The first version in the catalog."
+      ]
+    }
+  ]
+}
