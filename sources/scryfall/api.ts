@@ -123,6 +123,13 @@ export function base64Of(buffer: ArrayBuffer): string {
 export const MOST_PICTURE = 200 * 1024;
 
 /**
+ * When the card goes without its picture and its list of printings, in milliseconds from the start of the run. Moyo stops the hidden
+ * run after 10 seconds, and a network that loses a new connection never says so: the whole card was lost with its picture
+ * (2026-12-25). It counts from the start, since Scryfall's first answer may be slow too.
+ */
+const PATIENCE = 8000;
+
+/**
  * The card of the page at `url`, with its normal picture (488 by 680 pixels, a JPEG of about 80 KB) as a `data:` address, or
  * none when the address names no card, or Scryfall does not answer. A picture past 200 KB, or one that does not come, is left
  * out: the card goes without it.
@@ -130,20 +137,21 @@ export const MOST_PICTURE = 200 * 1024;
 export async function fetchCard(url: string): Promise<{ card: Card; picture?: string } | undefined> {
   const at = cardOfAddress(url);
   if (!at) return undefined;
+  const late = AbortSignal.timeout(PATIENCE);
   const answer = await fetch(`https://api.scryfall.com/cards/${at.set}/${encodeURIComponent(at.number)}`, { headers: { Accept: "application/json" } });
   if (!answer.ok) return undefined;
   const json = (await answer.json()) as Answer;
   const read = cardOfAnswer(json);
   if (!read) return undefined;
   // The picture and the other printings are asked at once: the hidden run has 10 seconds in all.
-  const [picture, versions] = await Promise.all([read.picture ? pictureOf(read.picture) : undefined, versionsOf(json)]);
+  const [picture, versions] = await Promise.all([read.picture ? pictureOf(read.picture, late) : undefined, versionsOf(json, late)]);
   return { card: { ...read.card, ...(versions ? { versions } : {}) }, ...(picture ? { picture } : {}) };
 }
 
 /** The picture at `address` as a `data:` address, or none past 200 KB or when it does not come. */
-async function pictureOf(address: string): Promise<string | undefined> {
+async function pictureOf(address: string, late: AbortSignal): Promise<string | undefined> {
   try {
-    const picture = await fetch(address);
+    const picture = await fetch(address, { signal: late });
     const bytes = picture.ok ? await picture.arrayBuffer() : undefined;
     if (bytes && bytes.byteLength <= MOST_PICTURE) return `data:image/jpeg;base64,${base64Of(bytes)}`;
   } catch {}
@@ -151,11 +159,11 @@ async function pictureOf(address: string): Promise<string | undefined> {
 }
 
 /** The sets that the card was printed in, from Scryfall's list of its printings (`prints_search_uri`), or none when it does not answer. */
-async function versionsOf(answer: Answer): Promise<Versions | undefined> {
+async function versionsOf(answer: Answer, late: AbortSignal): Promise<Versions | undefined> {
   const search = answer.prints_search_uri;
   if (!search?.startsWith("https://api.scryfall.com/")) return undefined;
   try {
-    const found = await fetch(search, { headers: { Accept: "application/json" } });
+    const found = await fetch(search, { headers: { Accept: "application/json" }, signal: late });
     return found.ok ? versionsOfSearch((await found.json()) as PrintsAnswer, answer.set ?? "") : undefined;
   } catch {
     return undefined;
