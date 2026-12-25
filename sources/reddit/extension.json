@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "reddit",
+  "name": "Reddit",
+  "icon": "message-square",
+  "code": "typescript",
+  "place": "none",
+  "hosts": [
+    { "host": "embed.reddit.com", "why": "To read the post or the comment that the link names" },
+    { "host": "www.reddit.com", "why": "To find the post behind a short link" },
+    { "host": "preview.redd.it", "why": "To draw the picture of the post" },
+    { "host": "external-preview.redd.it", "why": "To draw the picture of the post" },
+    { "host": "i.redd.it", "why": "To draw the picture of the post" },
+    { "host": "styles.redditmedia.com", "why": "To draw the icon of the community" },
+    { "host": "b.thumbs.redditmedia.com", "why": "To draw the icon of the community" }
+  ],
+  "components": {
+    "card": "card.tsx"
+  },
+  "links": [
+    { "pattern": "https://{www.}?reddit.com/r/:community/comments/*", "shows": "the Reddit post or comment", "component": "card" },
+    { "pattern": "https://old.reddit.com/r/:community/comments/*", "shows": "the Reddit post or comment", "component": "card" },
+    { "pattern": "https://{www.}?reddit.com/user/:name/comments/*", "shows": "the Reddit post or comment", "component": "card" },
+    { "pattern": "https://{www.}?reddit.com/comments/*", "shows": "the Reddit post or comment", "component": "card" },
+    { "pattern": "https://{www.}?reddit.com/:kind(r|u|user)/:name/s/:share", "shows": "the Reddit post or comment", "component": "card" },
+    { "pattern": "https://redd.it/:post", "shows": "the Reddit post", "component": "card" }
+  ]
+}
