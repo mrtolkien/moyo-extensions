@@ -1,0 +1,6 @@
+# What `just extension-kit` and NSH write here: never committed. The builder makes its own.
+node_modules/
+.nsh/
+out/
+nsh.json
+tsconfig.json

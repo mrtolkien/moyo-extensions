@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "chesscom",
+  "name": "Chess.com",
+  "icon": "stamp",
+  "code": "typescript",
+  "place": "right",
+  "hosts": [
+    { "host": "api.chess.com", "why": "To fetch your games" },
+    { "host": "www.chess.com", "why": "To draw the game of a link that you type" }
+  ],
+  "collections": ["games", "study", "me"],
+  "shares": true,
+  "every": 30,
+  "views": { "game": "game.tsx" },
+  "components": { "board": "board.tsx" },
+  "links": [
+    { "pattern": "https://{www.}?chess.com/game/:id(\\d+)", "shows": "the game of chess", "component": "board" },
+    { "pattern": "https://{www.}?chess.com/game/:kind(live|daily)/:id(\\d+)", "shows": "the game of chess", "component": "board" },
+    { "pattern": "https://{www.}?chess.com/:kind(live|daily)/game/:id(\\d+)", "shows": "the game of chess", "component": "board" },
+    { "pattern": "https://{www.}?chess.com/analysis/game/:kind(live|daily)/:id(\\d+)", "shows": "the game of chess", "component": "board" },
+    { "pattern": "https://{www.}?chess.com/analysis/game/:kind(live|daily)/:id(\\d+)/:tab", "shows": "the game of chess", "component": "board" }
+  ]
+}
