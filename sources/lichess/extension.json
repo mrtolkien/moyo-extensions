@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "lichess",
+  "name": "Lichess",
+  "icon": "layout-grid",
+  "code": "typescript",
+  "place": "right",
+  "hosts": [{ "host": "lichess.org", "why": "To fetch your games, and the game of a link that you type" }],
+  "collections": ["games", "study", "me"],
+  "shares": true,
+  "every": 30,
+  "views": { "game": "game.tsx" },
+  "components": { "board": "board.tsx" },
+  "links": [
+    { "pattern": "https://lichess.org/:id([a-zA-Z0-9]{8})", "shows": "the game of chess", "component": "board" },
+    { "pattern": "https://lichess.org/:id([a-zA-Z0-9]{8})/:side(white|black)", "shows": "the game of chess", "component": "board" },
+    { "pattern": "https://lichess.org/:id([a-zA-Z0-9]{12})", "shows": "the game of chess", "component": "board" }
+  ]
+}
