@@ -1,0 +1,16 @@
+{
+  "id": "reddit",
+  "author": "Tolki",
+  "about": "The link of a post or a comment on Reddit becomes a card, with its picture, its words, its votes and its comments.",
+  "repository": "https://github.com/mrtolkien/moyo-extensions",
+  "folder": "sources/reddit",
+  "versions": [
+    {
+      "name": "1.0",
+      "commit": "81f22713c6b439d4e38db53c7b1d1f13c51db341",
+      "changes": [
+        "The first version in the catalog."
+      ]
+    }
+  ]
+}
