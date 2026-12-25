@@ -11,12 +11,12 @@ const hundred = kept(...Array.from({ length: 100 }, (_, i) => game(i)));
 const list = (h: ReturnType<typeof host>, net: Record<string, unknown> = {}) => open("./main.tsx", { width: 400, height: 900, host: h, network: net as never });
 const games = (h: ReturnType<typeof host>) => [...h.records.keys()].filter((k) => k.startsWith("games/")).sort();
 
-test("the_list_opens_from_what_it_kept_in_under_100_ms", async () => {
-  // From the view's start to its list of 100 games drawn from its records: the run's own start is not counted.
-  const app = await list(host({ records: hundred }));
-  const began = Date.now();
-  await app.waitFor("text:Your games · 100");
-  expect(Date.now() - began).toBeLessThan(100);
+test("the_list_opens_from_what_it_kept_before_the_site_answers", async () => {
+  // A site that does not answer: the 100 games are drawn from the records while their fetch is still on its way.
+  // No clock: `open` returns once the list is drawn, so a time taken after it measures only how busy the machine is.
+  const app = await list(host({ records: hundred }), { ["GET https://*"]: () => ({ delay: 60_000, body: "" }) });
+  expect(app.shows("text:Your games · 100")).toBe(true);
+  expect(app.shows("text:Updating…")).toBe(true);
   // The newest first.
   expect(app.texts().find((t) => t === "Duke" || t.startsWith("Player"))).toBe("Duke");
 });

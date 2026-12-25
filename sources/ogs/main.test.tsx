@@ -7,12 +7,13 @@ import { tilesOf } from "./main";
 
 const hundred = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`games/${93251400 - i}`, game(i)]));
 
-test("the_list_opens_from_what_it_kept_in_under_100_ms", async () => {
-  // From the view's start to its list of 100 games drawn from its records (SC-007): the run's own start is not counted.
-  const app = await open("./main.tsx", { width: 400, height: 900, host: host({ records: hundred }), network: {} });
-  const began = Date.now();
-  await app.waitFor("text:Your games · 100");
-  expect(Date.now() - began).toBeLessThan(100);
+test("the_list_opens_from_what_it_kept_before_the_site_answers", async () => {
+  // A site that does not answer: the 100 games are drawn from the records while their fetch is still on its way.
+  // No clock: `open` returns once the list is drawn, so a time taken after it measures only how busy the machine is.
+  const network = { "GET https://online-go.com/*": () => ({ delay: 60_000, body: "" }) };
+  const app = await open("./main.tsx", { width: 400, height: 900, host: host({ records: hundred }), network });
+  expect(app.shows("text:Your games · 100")).toBe(true);
+  expect(app.shows("text:Updating…")).toBe(true);
   // The newest first.
   const rows = app.texts().filter((t) => t.includes(" · 12k"));
   expect(rows[0]).toContain("Leetcat");
