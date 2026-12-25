@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "github-repo",
+  "name": "GitHub Repo",
+  "icon": "star",
+  "code": "typescript",
+  "place": "none",
+  "hosts": [
+    { "host": "github.com", "why": "To read the repository that the link names" },
+    { "host": "api.github.com", "why": "To read it another way when its page does not answer" },
+    { "host": "avatars.githubusercontent.com", "why": "To draw the picture of its owner" },
+    { "host": "raw.githubusercontent.com", "why": "To draw the logo or the banner of the repository" },
+    { "host": "camo.githubusercontent.com", "why": "To draw the logo or the banner of the repository" },
+    { "host": "user-images.githubusercontent.com", "why": "To draw the logo or the banner of the repository" },
+    { "host": "private-user-images.githubusercontent.com", "why": "To draw the logo or the banner of the repository" },
+    { "host": "repository-images.githubusercontent.com", "why": "To draw the logo or the banner of the repository" }
+  ],
+  "components": {
+    "card": "card.tsx"
+  },
+  "links": [
+    {
+      "pattern": "https://github.com/:owner/:repo",
+      "shows": "the GitHub repository",
+      "component": "card"
+    }
+  ]
+}
