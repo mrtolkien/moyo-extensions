@@ -1,0 +1,16 @@
+{
+  "id": "sumo",
+  "author": "Tolki",
+  "about": "A link to the Japan Sumo Association's site becomes a card: the ranking, or a day's matches with their results hidden at first.",
+  "repository": "https://github.com/mrtolkien/moyo-extensions",
+  "folder": "sources/sumo",
+  "versions": [
+    {
+      "name": "1.0",
+      "commit": "c8a35982734a72edcf39f7410a3a0a9d3682d608",
+      "changes": [
+        "The first version in the catalog."
+      ]
+    }
+  ]
+}

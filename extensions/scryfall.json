@@ -43,6 +43,14 @@
         "Versions starts with the printing that was shared and its prices. The other sets follow, each with its code in the colour of its rarity.",
         "The rules text is smaller, so that more of it shows at once, with more room between its paragraphs."
       ]
+    },
+    {
+      "name": "1.5",
+      "commit": "a1dbfb68db4fc028d696086163752c246b8a765d",
+      "changes": [
+        "No word of the card is smaller than a chat's message, and the lines of the rules text stand closer.",
+        "A picture that does not load no longer stops the whole card."
+      ]
     }
   ]
 }

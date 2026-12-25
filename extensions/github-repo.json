@@ -1,0 +1,16 @@
+{
+  "id": "github-repo",
+  "author": "Tolki",
+  "about": "The link of a repository on GitHub becomes a card, with its logo, its stars, its latest release and its license.",
+  "repository": "https://github.com/mrtolkien/moyo-extensions",
+  "folder": "sources/github-repo",
+  "versions": [
+    {
+      "name": "1.0",
+      "commit": "54abf8c3594bc86043326ef572c7ce257b64d17e",
+      "changes": [
+        "The first version in the catalog."
+      ]
+    }
+  ]
+}
