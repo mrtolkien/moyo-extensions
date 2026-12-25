@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "seventeenlands",
+  "name": "17Lands",
+  "icon": "gauge",
+  "code": "typescript",
+  "place": "none",
+  "hosts": [
+    { "host": "raw.githubusercontent.com", "why": "To read the win rates, from the data sets that 17Lands publishes" },
+    { "host": "www.17lands.com", "why": "To read the draft that a link names" },
+    { "host": "api.scryfall.com", "why": "To read a card's cost and rules text" },
+    { "host": "cards.scryfall.io", "why": "To draw the pictures of the cards" }
+  ],
+  "components": { "card": "card.tsx", "colors": "colors.tsx", "deck": "deck.tsx", "pick": "pick.tsx" },
+  "links": [
+    { "pattern": "https://www.17lands.com/card_data/details", "shows": "the card's win rates in draft", "component": "card" },
+    { "pattern": "https://www.17lands.com/deck_color_data", "shows": "the win rate of each deck color", "component": "colors" },
+    { "pattern": "https://www.17lands.com/draft/*", "shows": "the pick and its pack", "component": "pick" },
+    { "pattern": "https://www.17lands.com/:page(deck|details|pool|picks)/*", "shows": "the deck of the draft", "component": "deck" },
+    { "pattern": "https://www.17lands.com/history/events", "shows": "the deck of the draft", "component": "deck" }
+  ]
+}
