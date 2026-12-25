@@ -1,0 +1,16 @@
+{
+  "id": "supercombo",
+  "author": "Tolki",
+  "about": "The frame data of 65 fighting games from the SuperCombo wiki, with a search that reads 236 or qcf, and a move to share as a card.",
+  "repository": "https://github.com/mrtolkien/moyo-extensions",
+  "folder": "sources/supercombo",
+  "versions": [
+    {
+      "name": "1.0",
+      "commit": "453ba1f04df5c518f19b0866a7056d14d0105b59",
+      "changes": [
+        "The first version in the catalog."
+      ]
+    }
+  ]
+}

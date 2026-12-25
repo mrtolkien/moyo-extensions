@@ -13,6 +13,7 @@ import { agoOf, remade } from "./facts";
 import { forgetMe, joined, keepGames, keepMe, type Kept, keptGames, keptMe } from "./kept";
 import { type Ask, askOfAddress, buildOfAddress, fetchTiers, LANES, PATCHES, RANKS } from "./lolalytics";
 import { fetchGames, fetchProfile, findPlayer, type Game, type Me, matchOfAddress, pageOf, type Profile, regionName, riotId } from "./opgg";
+import { ShareRow } from "./share";
 import { titleOfAddress } from "./wiki";
 
 /** The card of a link: none for a page that shows no match, champion, item or tier list. */
@@ -62,17 +63,17 @@ const square = (id: number): string | undefined => {
   return v && key ? squareOf(v, key) : undefined;
 };
 
-/** Puts a card in the chat in use, and says what went wrong when it could not. */
+/** Puts a card in the chat in use, or with `pick` in one that the person chooses, and says what went wrong when it could not. */
 function sharing() {
   const busy = signal<string | undefined>(undefined);
   const said = signal<string | undefined>(undefined);
-  const share = async (what: string, make: () => Promise<CardOfLink | undefined>) => {
+  const share = async (what: string, make: () => Promise<CardOfLink | undefined>, pick = false) => {
     if (busy()) return;
     busy.set(what);
     said.set(undefined);
     try {
       const card = await make();
-      if (card) await shareCard(card);
+      if (card) await shareCard({ ...card, ...(pick ? { pick: true } : {}) });
       else said.set(`${what} has no card: its page shows nothing that Moyo can read.`);
     } catch {
       said.set(`The card of ${what} could not be made. Try again in a moment.`);
@@ -478,9 +479,7 @@ function TierList() {
           </View>
         )}
       </If>
-      <View style={{ flexDirection: "row" }}>
-        <Button kind="main" grow icon="share-2" text={busy() ? "Making its card…" : chatInUse() ? `Share with ${chatInUse()}` : "Share in a chat"} disabled={!!busy() || late()} onPress={() => void share("this tier list", () => tiersCard(shown()!.ask, shown()!.list))} />
-      </View>
+      <ShareRow busy={!!busy()} off={late()} making="Making its card…" onShare={(pick) => void share("this tier list", () => tiersCard(shown()!.ask, shown()!.list), pick)} />
       <If when={said()}>{(s) => <Notice tone="warning" text={s()} />}</If>
       <If when={failed()}>
         {() => (

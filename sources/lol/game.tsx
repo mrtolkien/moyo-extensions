@@ -1,7 +1,7 @@
 // One match in a pane of its own: how it ended for the person, what they did, and the ten players with what they bought. A button
 // puts it in a chat as a card. It draws the match that it kept first, then asks OP.GG when it kept none.
 import { type JSX, signal, View } from "nsh";
-import { Button, chatInUse, look, Notice, openLink, PaneFailed, paneProps, PaneStep, PaneWaiting, shareCard, start } from "moyo/kit";
+import { Button, look, Notice, openLink, PaneFailed, paneProps, PaneStep, PaneWaiting, shareCard, start } from "moyo/kit";
 import { matchCard } from "./cards";
 import { championOf, fetchChampions, itemOf, type Named, squareOf } from "./ddragon";
 import { type Icons, Tile } from "./draw";
@@ -9,6 +9,7 @@ import { type Match, shownFor } from "./facts";
 import { keepMatch, keptMatch, keptMe } from "./kept";
 import { fetchMatch, type Me, matchPage } from "./opgg";
 import { Deeds, Head, Scoreboard } from "./score";
+import { ShareRow } from "./share";
 
 function GamePane() {
   look();
@@ -74,11 +75,14 @@ function GamePane() {
             <View style={{ gap: 14 }}>
               <Head match={m()} icons={icons} />
               <If when={shownFor(m())}>{(s) => <Deeds match={m()} player={s().player} icons={icons} items />}</If>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                <Button kind="main" icon="share-2" text={sharing() ? "Making the card…" : chatInUse() ? `Share with ${chatInUse()}` : "Share in a chat"} disabled={sharing()} onPress={() => void share(false)} />
-                <If when={chatInUse()}>{() => <Button kind="quiet" text="Another chat" disabled={sharing()} onPress={() => void share(true)} />}</If>
-                <If when={me()}>{(who) => <Button kind="link" text="See on OP.GG" onPress={() => void openLink(matchPage(given, who())).catch(() => undefined)} />}</If>
-              </View>
+              <ShareRow busy={sharing()} making="Making the card…" onShare={(pick) => void share(pick)} />
+              <If when={me()}>
+                {(who) => (
+                  <View style={{ flexDirection: "row", marginLeft: -8, marginVertical: -8 }}>
+                    <Button kind="link" text="See on OP.GG" onPress={() => void openLink(matchPage(given, who())).catch(() => undefined)} />
+                  </View>
+                )}
+              </If>
               <If when={said()}>{(s) => <Notice tone="warning" text={s()} />}</If>
               <Scoreboard match={m()} icons={icons} width={width()} tall items />
             </View>

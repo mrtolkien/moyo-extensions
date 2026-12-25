@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "supercombo",
+  "name": "SuperCombo",
+  "icon": "gauge",
+  "code": "typescript",
+  "place": "right",
+  "hosts": [{ "host": "srk.shib.live", "why": "To read the frame data of the SuperCombo wiki, through the wiki's own API" }],
+  "collections": ["moves", "state"],
+  "shares": true,
+  "every": 1440,
+  "views": { "pick": "pick.tsx" },
+  "components": { "move": "card.tsx" },
+  "entries": { "move": { "words": "A fighting game move", "icon": "gauge", "view": "pick" } }
+}
