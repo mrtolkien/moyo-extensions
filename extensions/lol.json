@@ -11,6 +11,13 @@
       "changes": [
         "The first version in the catalog."
       ]
+    },
+    {
+      "name": "1.1",
+      "commit": "6d21d116cfcaefa50ef3ac48fe9b22abdc1b9dc9",
+      "changes": [
+        "A match and a tier list have the share button of the other extensions: one press for the chat in use, and the small button for another chat."
+      ]
     }
   ]
 }

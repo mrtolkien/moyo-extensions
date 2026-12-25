@@ -1,0 +1,16 @@
+{
+  "id": "seventeenlands",
+  "author": "Tolki",
+  "about": "A 17Lands link becomes a card: a Magic card's win rates in draft, the deck colors of a format, a deck, or a pick.",
+  "repository": "https://github.com/mrtolkien/moyo-extensions",
+  "folder": "sources/seventeenlands",
+  "versions": [
+    {
+      "name": "1.0",
+      "commit": "40ffe806adc7fb8f3e6765b3db37798e8c0e542d",
+      "changes": [
+        "The first version in the catalog."
+      ]
+    }
+  ]
+}
