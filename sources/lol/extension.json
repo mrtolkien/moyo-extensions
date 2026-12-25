@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "lol",
+  "name": "LoL",
+  "icon": "shield",
+  "code": "typescript",
+  "place": "right",
+  "hosts": [
+    { "host": "mcp-api.op.gg", "why": "To find your matches, and how often champions win" },
+    { "host": "wiki.leagueoflegends.com", "why": "To read items and abilities on the official wiki" },
+    { "host": "ddragon.leagueoflegends.com", "why": "To show Riot's pictures of champions and items" },
+    { "host": "lolalytics.com", "why": "To read the tier list" }
+  ],
+  "collections": ["games", "state"],
+  "shares": true,
+  "every": 15,
+  "views": { "game": "game.tsx" },
+  "components": { "match": "match.tsx", "champion": "champion.tsx", "item": "item.tsx", "tiers": "tiers.tsx" },
+  "links": [
+    { "pattern": "https://{www.}?op.gg/lol/summoners/*/*/matches/*", "shows": "the match", "component": "match" },
+    { "pattern": "https://wiki.leagueoflegends.com/en-us/*", "shows": "the item or the champion", "component": "item" },
+    { "pattern": "https://{www.}?op.gg/lol/champions/*", "shows": "the champion", "component": "champion" },
+    { "pattern": "https://lolalytics.com/lol/tierlist/*", "shows": "the 10 best champions", "component": "tiers" },
+    { "pattern": "https://lolalytics.com/lol/*/build/*", "shows": "the champion", "component": "champion" }
+  ]
+}

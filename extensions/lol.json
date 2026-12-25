@@ -1,0 +1,16 @@
+{
+  "id": "lol",
+  "author": "Tolki",
+  "about": "Your League of Legends matches beside every chat, and matches, champions, items and tier lists as cards.",
+  "repository": "https://github.com/mrtolkien/moyo-extensions",
+  "folder": "sources/lol",
+  "versions": [
+    {
+      "name": "1.0",
+      "commit": "6e2e00bc470500a5af9ba574644f96a938b3fddc",
+      "changes": [
+        "The first version in the catalog."
+      ]
+    }
+  ]
+}
