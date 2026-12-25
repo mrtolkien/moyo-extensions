@@ -21,3 +21,10 @@ reviews the change and merges it. Only then is the version signed and published 
 
 A version is never changed once published: a fix is a new version. To turn a version off on every device, add it to
 `off.json` (`extension`, `version` or `*`, `why`, and the `back` version) and merge.
+
+## Tests of the extensions in `sources/`
+
+Each extension has a `live.test.tsx`, which opens real links on the real sites and draws the cards that they give: it fails
+when a site changes. `live.fixture.ts` is the same file in each one, and every new extension needs both. The other tests run
+on saved answers, for what a site cannot be asked to do, such as being out of reach. `nsh test live.test.tsx` runs the live
+ones in an extension's folder.
