@@ -34,3 +34,10 @@ test("the_photos_and_the_drawn_names_come", async () => {
   const app = await open("./photo.fixture.tsx", { width: 300, height: 200, host: { params: { ask }, handlers: { "ext.call": "null" } }, network: "live" });
   await app.waitFor("text:200 image/jpeg whole, 200 image/png whole", { timeout: 10_000 });
 });
+
+// A sheet that comes out empty is left out of the card, so its count says that the photos were drawn. With no size and no `host`, which
+// a run on a device or on the Mac refuses.
+test("the_photos_are_drawn_on_their_sheets_where_there_is_a_canvas", async () => {
+  const app = await open("./sheet.fixture.tsx", { network: "live" });
+  await app.waitFor("text:/^(2 sheets|no canvas here)$/", { timeout: 12_000 });
+});

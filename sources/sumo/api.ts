@@ -170,15 +170,15 @@ function firstOf<T>(ask: () => Promise<T | undefined>): Promise<T | undefined> {
   });
 }
 
+/** A picture that came, and its address: a canvas loads it again from there, as `sheetOf` says. */
 type Came = { file: string; src: string; bytes: ArrayBuffer };
 
 /** The files that come before `last`, `AT_ONCE` asked for at a time. */
-async function filesOf(files: string[], address: (file: string) => string, type: string, last: number, stop: AbortSignal): Promise<Came[]> {
+async function filesOf(files: string[], address: (file: string) => string, last: number, stop: AbortSignal): Promise<Came[]> {
   const ask = async (file: string): Promise<Came | undefined> => {
-    const answer = await fetch(address(file), { signal: stop });
-    if (!answer.ok) return undefined;
-    const bytes = await answer.arrayBuffer();
-    return { file, bytes, src: `data:${type};base64,${base64Of(bytes)}` };
+    const src = address(file);
+    const answer = await fetch(src, { signal: stop });
+    return answer.ok ? { file, src, bytes: await answer.arrayBuffer() } : undefined;
   };
   const got: (Came | undefined)[] = [];
   let next = 0;
@@ -192,14 +192,23 @@ async function filesOf(files: string[], address: (file: string) => string, type:
   return Array.from(got).filter((p) => p !== undefined);
 }
 
-/** What `draw` draws on `width` by `height` points, as large as `MOST_PICTURE` lets it be, or none when it never does. */
+/**
+ * What `draw` draws on `width` by `height` points, as large as `MOST_PICTURE` lets it be, or none when it never does. It draws the
+ * site's pictures by their addresses: on the Mac, NSH 0.10 and 0.11 draw nothing for a JPEG or a PNG in a `data:` address, and say
+ * nothing of it (2026-12-25: the photos of a real chat's card were empty circles). A picture that does not load leaves its place empty
+ * too, so a sheet no larger than an empty one counts as none: the card then has the wrestlers' first letters.
+ */
 async function sheetOf(width: number, height: number, scales: number[], draw: (to: NonNullable<ReturnType<OffscreenCanvas["getContext"]>>, scale: number) => void): Promise<string | undefined> {
   for (const scale of scales) {
-    const canvas = new OffscreenCanvas(Math.round(width * scale), Math.round(height * scale));
-    const to = canvas.getContext("2d");
-    if (!to) return undefined;
-    draw(to, scale);
-    const drawn = await (await canvas.convertToBlob({ scale: 1 })).arrayBuffer();
+    const render = async (draws: boolean): Promise<ArrayBuffer | undefined> => {
+      const canvas = new OffscreenCanvas(Math.round(width * scale), Math.round(height * scale));
+      const to = canvas.getContext("2d");
+      if (!to) return undefined;
+      if (draws) draw(to, scale);
+      return (await canvas.convertToBlob({ scale: 1 })).arrayBuffer();
+    };
+    const [drawn, empty] = await Promise.all([render(true), render(false)]);
+    if (!drawn || !empty || drawn.byteLength <= empty.byteLength) return undefined;
     if (drawn.byteLength <= MOST_PICTURE) return `data:image/png;base64,${base64Of(drawn)}`;
   }
   return undefined;
@@ -230,8 +239,8 @@ async function sheetsOf(files: string[], lang: Lang, end: number, stop: AbortSig
   const wanted = [...new Set(files)].slice(0, PER_SHEET * MOST_SHEETS);
   const last = Math.min(end, Date.now() + PHOTO_PATIENCE);
   const [photos, names] = await Promise.all([
-    filesOf(wanted, (file) => `${SITE}/img/sumo_data/rikishi/60x60/${file}`, "image/jpeg", last, stop),
-    lang === "ja" ? filesOf(wanted, (file) => `${SITE}/img/top/banzuke_small/${file.slice(0, 8)}_yoko_b_shikona.png`, "image/png", last, stop) : [],
+    filesOf(wanted, (file) => `${SITE}/img/sumo_data/rikishi/60x60/${file}`, last, stop),
+    lang === "ja" ? filesOf(wanted, (file) => `${SITE}/img/top/banzuke_small/${file.slice(0, 8)}_yoko_b_shikona.png`, last, stop) : [],
   ]);
   const inked = names.flatMap((n) => {
     const ink = inkOf(n.bytes);
