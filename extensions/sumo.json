@@ -11,6 +11,14 @@
       "changes": [
         "The first version in the catalog."
       ]
+    },
+    {
+      "name": "1.1",
+      "commit": "655ff52fac82457c2374df871b6865cd1ab3e550",
+      "changes": [
+        "The wrestlers' photos and their drawn names show on cards sent from a Mac, where they were empty circles.",
+        "A photo sheet that does not draw gives way to the wrestlers' first letters."
+      ]
     }
   ]
 }
