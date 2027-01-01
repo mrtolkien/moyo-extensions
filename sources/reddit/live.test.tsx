@@ -15,8 +15,8 @@ test("a_post_gives_its_words_and_its_counts", async () => {
 });
 
 test("a_post_with_a_picture_brings_it", async () => {
-  const card = await cardOf("https://www.reddit.com/r/LocalLLaMA/comments/1ypiq8v/");
-  expect(card.title).toContain("This is how small a TTS can be");
+  const card = await cardOf("https://www.reddit.com/r/pics/comments/haucpf/");
+  expect(card.title).toContain("funny memories during lockdown");
   expect(isPicture(card.pictures?.[(card.props.picture as { at: number }).at])).toBe(true);
 });
 
